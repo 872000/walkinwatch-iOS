@@ -1,0 +1,13 @@
+enum Config {
+  enum WebSocket {
+    #if DEBUG
+    static let host = "localhost"
+    static let port = 3001
+    static let path = "/ws"
+    #else
+    static let host = "PRODUCTION_HOST"
+    static let port = PRODUCTION_PORT
+    static let path = "PRODUCTION_PATH"
+    #endif
+  }
+} 

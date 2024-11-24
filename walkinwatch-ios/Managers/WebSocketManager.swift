@@ -1,0 +1,103 @@
+import Foundation
+import CoreLocation
+
+class WebSocketManager: WebSocketClientDelegate {
+  static let shared = WebSocketManager()
+  private var webSocket: WebSocketClient?
+  var clinicsUpdateHandler: (([Clinic]) -> Void)?
+  private var lastKnownLocation: CLLocationCoordinate2D?
+  
+  private init() {
+    do {
+      NSLog("Initializing WebSocket Manager")
+      webSocket = try WebSocketClient(
+        host: Config.WebSocket.host,
+        port: Config.WebSocket.port,
+        path: Config.WebSocket.path
+      )
+      webSocket?.delegate = self
+    } catch {
+      NSLog("❌ Failed to initialize WebSocket: \(error)")
+    }
+  }
+  
+  func setInitialLocation(_ coordinate: CLLocationCoordinate2D) {
+    lastKnownLocation = coordinate
+    if webSocket?.isConnected == true {
+      requestClinics(coordinate)
+    }
+  }
+  
+  private func requestClinics(_ coordinate: CLLocationCoordinate2D) {
+    NSLog("🔍 Requesting clinics at \(coordinate)")
+    let data: [String: Any] = [
+      "latitude": coordinate.latitude,
+      "longitude": coordinate.longitude,
+      "radius": 5000
+    ]
+    send(event: "clinics_get", data: data)
+  }
+  
+  // MARK: - WebSocketClientDelegate
+  
+  func webSocketDidConnect() {
+    NSLog("✅ WebSocket connected")
+    if let location = lastKnownLocation {
+      requestClinics(location)
+    }
+  }
+  
+  func webSocketDidDisconnect(error: Error?) {
+    if let error = error {
+      NSLog("❌ WebSocket disconnected with error: \(error)")
+    } else {
+      NSLog("WebSocket disconnected")
+    }
+  }
+  
+  func webSocketDidReceiveMessage(_ message: String) {
+    NSLog("📨 Received message: \(message)")
+    
+    guard let data = message.data(using: .utf8),
+          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let event = json["event"] as? String else {
+      return
+    }
+    
+    switch event {
+    case "clinics_update":
+      if let data = json["data"] as? [String: Any],
+         let result = data["result"] as? [String: Any],
+         let success = result["success"] as? Bool,
+         success,
+         let clinicsData = result["clinics"] as? [[String: Any]] {
+        
+        let clinics = clinicsData.compactMap { clinicData -> Clinic? in
+          guard let name = clinicData["name"] as? String,
+                let waitTime = clinicData["waitTime"] as? String,
+                let distance = clinicData["distance"] as? String,
+                let coordinate = clinicData["coordinate"] as? [String: Any],
+                let lat = coordinate["latitude"] as? Double,
+                let lon = coordinate["longitude"] as? Double else {
+            return nil
+          }
+          return Clinic(
+            name: name,
+            waitTime: waitTime,
+            distance: distance,
+            coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)
+          )
+        }
+        DispatchQueue.main.async {
+          self.clinicsUpdateHandler?(clinics)
+        }
+      }
+    default:
+      break
+    }
+  }
+  
+  func send(event: String, data: [String: Any]) {
+    webSocket?.send(event: event, data: data)
+  }
+}

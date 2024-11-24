@@ -9,6 +9,8 @@ import SwiftUI
 
 @main
 struct walkinwatch_iosApp: App {
+  private let webSocketManager = WebSocketManager.shared
+  
   var body: some Scene {
     WindowGroup {
       ContentView()

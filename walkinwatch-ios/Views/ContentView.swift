@@ -13,6 +13,7 @@ import MapKit
 import CoreLocation
 
 struct ContentView: View {
+  @StateObject private var viewModel = ContentViewModel()
   @StateObject private var locationManager = LocationManager()
   @State private var region = MKCoordinateRegion(
     center: CLLocationCoordinate2D(latitude: 43.4689, longitude: -79.6987),
@@ -20,21 +21,12 @@ struct ContentView: View {
   )
   @State private var showingPanel = true
   @State private var panelHeight: CGFloat = 300
-  @State private var hasCenteredOnUserLocation = false  // Track initial centering
-  @State private var draggedOffset: CGFloat = 0  // Add this state variable
-  
-  let clinics: [Clinic] = [
-    Clinic(name: "Clinic A",
-           waitTime: "15 min",
-           distance: "0.5 mi",
-           coordinate: CLLocationCoordinate2D(latitude: 43.4695, longitude: -79.6990)),
-    Clinic(name: "Clinic B",
-           waitTime: "10 min",
-           distance: "1.2 mi",
-           coordinate: CLLocationCoordinate2D(latitude: 43.4680, longitude: -79.6975))
-  ]
+  @State private var hasCenteredOnUserLocation = false
+  @State private var draggedOffset: CGFloat = 0
+  @State private var isInitialSetupComplete = false
   
   func centerMapOnClinic(_ clinic: Clinic) {
+    NSLog("Centering on clinic: \(clinic.name)")
     centerMap(on: clinic.coordinate)
   }
   
@@ -44,10 +36,7 @@ struct ContentView: View {
       let visibleMapHeight = screenHeight - panelHeight
       let proportion = visibleMapHeight / screenHeight
       
-      // Set desired zoom level (roughly 10km)
       let zoomSpan = MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
-      
-      // Calculate offset based on the new zoom level
       let latitudeShift = zoomSpan.latitudeDelta * -(0.65 - proportion / 2)
       
       let adjustedCenter = CLLocationCoordinate2D(
@@ -67,7 +56,7 @@ struct ContentView: View {
       Map(
         coordinateRegion: $region,
         showsUserLocation: true,
-        annotationItems: clinics
+        annotationItems: viewModel.clinics
       ) { clinic in
         MapAnnotation(coordinate: clinic.coordinate) {
           VStack(spacing: 0) {
@@ -92,12 +81,11 @@ struct ContentView: View {
         }
       }
       .onReceive(locationManager.$location) { location in
-        if let location = location {
+        if let location = location, !isInitialSetupComplete {
           centerMap(on: location.coordinate)
-          
-          if !hasCenteredOnUserLocation {
-            hasCenteredOnUserLocation = true
-          }
+          hasCenteredOnUserLocation = true
+          WebSocketManager.shared.setInitialLocation(location.coordinate)
+          isInitialSetupComplete = true
         }
       }
       .ignoresSafeArea()
@@ -105,7 +93,7 @@ struct ContentView: View {
       ResultsPanel(height: $panelHeight,
                    showingPanel: $showingPanel,
                    draggedOffset: $draggedOffset,
-                   clinics: clinics,
+                   clinics: viewModel.clinics,
                    onClinicSelected: centerMapOnClinic)
       
       if !showingPanel {
@@ -149,10 +137,7 @@ struct ContentView: View {
       }
     }
     .onAppear {
-      if let initialLocation = locationManager.location?.coordinate {
-        centerMap(on: initialLocation)
-        hasCenteredOnUserLocation = true
-      }
+      locationManager.manager.requestLocation()
     }
   }
 }

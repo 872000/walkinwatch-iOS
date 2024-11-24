@@ -7,7 +7,7 @@ enum LocationError: Error {
 }
 
 class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
-  private let manager = CLLocationManager()
+  let manager = CLLocationManager()
   @Published var location: CLLocation?
   @Published var error: LocationError?
   
@@ -15,7 +15,6 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     super.init()
     manager.delegate = self
     manager.desiredAccuracy = kCLLocationAccuracyBest
-    manager.startUpdatingLocation()
   }
   
   func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
