@@ -18,7 +18,7 @@ class ContentViewModel: ObservableObject {
   private var currentSortOption: SortOption = .waitTime
   private let locationManager: LocationManager
   
-  private let clusteringThreshold: Double = 0.0008
+  private let clusteringThreshold: Double = 0.00015
   public var currentZoomLevel: Double = 0.01
   
   init(locationManager: LocationManager) {
@@ -173,7 +173,8 @@ class ContentViewModel: ObservableObject {
   }
   
   private func getClusteringThreshold() -> Double {
-    return clusteringThreshold * (currentZoomLevel / 0.01)
+    let zoomFactor = pow(currentZoomLevel / 0.01, 1.5)
+    return clusteringThreshold * zoomFactor
   }
   
   private func calculateClusterCenter(for clinics: [Clinic]) -> CLLocationCoordinate2D {

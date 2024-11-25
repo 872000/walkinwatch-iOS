@@ -57,7 +57,29 @@ struct ContentView: View {
         panelHeight = 300
       }
     }
-    centerMap(on: clinic.coordinate)
+    
+    // Check if we need to zoom in
+    let desiredZoomSpan = MKCoordinateSpan(latitudeDelta: 0.015, longitudeDelta: 0.015)
+    let needsZoom = region.span.latitudeDelta > desiredZoomSpan.latitudeDelta * 0.1
+    
+    withAnimation(.easeInOut(duration: 0.5)) {
+      let screenHeight = UIScreen.main.bounds.height
+      let visibleMapHeight = screenHeight - panelHeight
+      let proportion = visibleMapHeight / screenHeight
+      
+      let zoomSpan = needsZoom ? desiredZoomSpan : region.span
+      let latitudeShift = zoomSpan.latitudeDelta * -(0.7 - proportion / 2)
+      
+      let adjustedCenter = CLLocationCoordinate2D(
+        latitude: clinic.coordinate.latitude + latitudeShift,
+        longitude: clinic.coordinate.longitude
+      )
+      
+      region = MKCoordinateRegion(
+        center: adjustedCenter,
+        span: zoomSpan
+      )
+    }
   }
   
   func centerMap(on coordinate: CLLocationCoordinate2D) {

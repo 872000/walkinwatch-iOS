@@ -10,7 +10,7 @@ struct SingleClinicMarker: View {
     let time = clinic.waitTime
     if time.contains("hour") {
       let components = time.components(separatedBy: CharacterSet.decimalDigits.inverted)
-                          .filter { !$0.isEmpty }
+        .filter { !$0.isEmpty }
       if components.count > 1 {
         return "\(components[0])h \(components[1])m"
       }
@@ -100,7 +100,7 @@ struct SingleClinicMarker: View {
           
           // Inner circle (color)
           Circle()
-            .fill(isSelected ? Color.blue : waitTimeColor)
+            .fill(waitTimeColor)
             .frame(width: diameter, height: diameter)
           
           // Wait time label
