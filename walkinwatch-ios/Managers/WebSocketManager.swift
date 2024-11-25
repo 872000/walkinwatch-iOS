@@ -5,7 +5,7 @@ class WebSocketManager: WebSocketClientDelegate {
   static let shared = WebSocketManager()
   private var webSocket: WebSocketClient?
   var clinicsUpdateHandler: (([Clinic]) -> Void)?
-  private var lastKnownLocation: CLLocationCoordinate2D?
+  var currentLocation: CLLocationCoordinate2D?
   
   private init() {
     do {
@@ -21,10 +21,10 @@ class WebSocketManager: WebSocketClientDelegate {
     }
   }
   
-  func setInitialLocation(_ coordinate: CLLocationCoordinate2D) {
-    lastKnownLocation = coordinate
+  func setInitialLocation(_ location: CLLocationCoordinate2D) {
+    currentLocation = location
     if webSocket?.isConnected == true {
-      requestClinics(coordinate)
+      requestClinics(location)
     }
   }
   
@@ -42,7 +42,7 @@ class WebSocketManager: WebSocketClientDelegate {
   
   func webSocketDidConnect() {
     NSLog("✅ WebSocket connected")
-    if let location = lastKnownLocation {
+    if let location = currentLocation {
       requestClinics(location)
     }
   }
@@ -82,6 +82,7 @@ class WebSocketManager: WebSocketClientDelegate {
             return nil
           }
           return Clinic(
+            id: UUID(),
             name: name,
             waitTime: waitTime,
             distance: distance,
