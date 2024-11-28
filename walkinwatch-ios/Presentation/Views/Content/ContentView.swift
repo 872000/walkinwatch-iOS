@@ -76,6 +76,7 @@ struct ContentView: View {
           draggedOffset: $draggedOffset,
           selectedClinic: $selectedClinic,
           showingFilters: $showingFilters,
+          isSearchActive: $isSearchActive,
           clinics: viewModel.clinics,
           onClinicSelected: centerMapOnClinic
         )
@@ -109,6 +110,26 @@ struct ContentView: View {
               )
               .padding(.trailing, 16)
               .padding(.bottom, showingPanel ? panelHeight + draggedOffset : 100)
+            }
+            .onChange(of: showingFilters) { isShowing in
+              if isShowing {
+                let screenHeight = UIScreen.main.bounds.height
+                let visibleMapHeight = screenHeight - panelHeight
+                let proportion = visibleMapHeight / screenHeight
+                
+                let zoomSpan = region.span
+                let latitudeShift = (zoomSpan.latitudeDelta * -(0.6 - proportion / 2)) * 0.5
+                
+                withAnimation(.easeInOut(duration: 0.5)) {
+                  region = MKCoordinateRegion(
+                    center: CLLocationCoordinate2D(
+                      latitude: region.center.latitude + latitudeShift,
+                      longitude: region.center.longitude
+                    ),
+                    span: zoomSpan
+                  )
+                }
+              }
             }
           }
         }

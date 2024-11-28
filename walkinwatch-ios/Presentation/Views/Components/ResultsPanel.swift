@@ -13,6 +13,7 @@ struct ResultsPanel: View {
   @Binding var draggedOffset: CGFloat
   @Binding var selectedClinic: Clinic?
   @Binding var showingFilters: Bool
+  @Binding var isSearchActive: Bool
   @State private var previousHeight: CGFloat = 300
   @State private var selectedWaitTime: WaitTimeFilter = .all
   @State private var selectedDistance: DistanceFilter = .all
@@ -41,7 +42,9 @@ struct ResultsPanel: View {
     let panelHeight = height + draggedOffset
     
     return VStack {
-      Handle()
+      if !isSearchActive {
+        Handle()
+      }
       
       PanelMainContent()
     }
@@ -223,12 +226,14 @@ struct ResultsPanel: View {
   private func createDragGesture(geometry: GeometryProxy) -> some Gesture {
     DragGesture()
       .onChanged { value in
+        guard !isSearchActive else { return }
+        
         withAnimation(.interactiveSpring()) {
           let translation = value.translation.height
           draggedOffset = translation
           
           let newHeight = previousHeight - translation
-          height = min(max(newHeight, 100), geometry.size.height * 0.7)
+          height = min(max(newHeight, 100), geometry.size.height * 0.79)
           
           if height < geometry.size.height * 0.40 {
             showingFilters = false
@@ -236,6 +241,8 @@ struct ResultsPanel: View {
         }
       }
       .onEnded { value in
+        guard !isSearchActive else { return }
+        
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
           previousHeight = height
           draggedOffset = 0
