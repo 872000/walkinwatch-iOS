@@ -1,0 +1,252 @@
+//
+//  ContentView.swift
+//  walkinwatch-ios
+//
+//  Created by Marcin Koziel on 2024-11-21.
+//
+
+// Note:
+// Sheridan College coordinates
+// 43.4689, -79.6987
+
+import SwiftUI
+import MapKit
+import CoreLocation
+
+struct ContentView: View {
+  @StateObject private var locationManager = LocationManager()
+  @StateObject private var viewModel: ContentViewModel
+  @EnvironmentObject private var authViewModel: AuthViewModel
+  
+  init() {
+    let locationManager = LocationManager()
+    _locationManager = StateObject(wrappedValue: locationManager)
+    _viewModel = StateObject(wrappedValue: ContentViewModel(locationManager: locationManager))
+  }
+  
+  @State private var region = MKCoordinateRegion(
+    center: CLLocationCoordinate2D(latitude: 43.4689, longitude: -79.6987),
+    span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
+  )
+  @State private var showingPanel = true
+  @State private var panelHeight: CGFloat = 300
+  @State private var hasCenteredOnUserLocation = false
+  @State private var draggedOffset: CGFloat = 0
+  @State private var isInitialSetupComplete = false
+  @State private var selectedClinic: Clinic?
+  @State private var showingFilters = false
+  @State private var clusteredAnnotations: [ClusteredAnnotation] = []
+  @State private var clusteringWorkItem: DispatchWorkItem?
+  @State private var searchText = ""
+  @State private var isSearchActive = false
+  @State private var showingAccount = false
+  
+  var body: some View {
+    ZStack {
+      MapView(
+        region: $region,
+        selectedClinic: $selectedClinic,
+        clusteredAnnotations: clusteredAnnotations,
+        allClinics: viewModel.clinics,
+        onClinicSelected: centerMapOnClinic,
+        onClusterTapped: { coordinate in
+          withAnimation {
+            region.span = MKCoordinateSpan(
+              latitudeDelta: region.span.latitudeDelta * 0.5,
+              longitudeDelta: region.span.longitudeDelta * 0.5
+            )
+            centerMap(on: coordinate)
+          }
+        }
+      )
+      .onReceive(locationManager.$location) { location in
+        if let location = location, !isInitialSetupComplete {
+          centerMap(on: location.coordinate)
+          hasCenteredOnUserLocation = true
+          WebSocketManager.shared.setInitialLocation(location.coordinate)
+          isInitialSetupComplete = true
+        }
+      }
+      
+      ResultsPanel(
+        height: $panelHeight,
+        showingPanel: $showingPanel,
+        draggedOffset: $draggedOffset,
+        selectedClinic: $selectedClinic,
+        showingFilters: $showingFilters,
+        clinics: viewModel.clinics,
+        onClinicSelected: centerMapOnClinic
+      )
+      .environmentObject(viewModel)
+      
+      VStack {
+        SearchBarView(
+          searchText: $searchText,
+          isSearchActive: $isSearchActive,
+          showingPanel: $showingPanel,
+          panelHeight: $panelHeight,
+          isAuthenticated: .constant(authViewModel.currentUser != nil),
+          showingAccount: $showingAccount
+        )
+        .environmentObject(authViewModel)
+        
+        Spacer()
+        
+        if !isSearchActive {
+          HStack {
+            Spacer()
+            MapControlsView(
+              showingFilters: $showingFilters,
+              showingPanel: $showingPanel,
+              panelHeight: $panelHeight,
+              onLocationButtonTapped: {
+                if let userLocation = locationManager.location?.coordinate {
+                  centerMap(on: userLocation)
+                }
+              }
+            )
+            .padding(.trailing, 16)
+            .padding(.bottom, showingPanel ? panelHeight + draggedOffset : 100)
+          }
+        }
+      }
+      
+      if !showingPanel {
+        ShowClinicsButton {
+          withAnimation(.spring()) {
+            showingPanel = true
+            panelHeight = 300
+          }
+        }
+      }
+    }
+    .sheet(isPresented: $showingAccount) {
+      if authViewModel.currentUser != nil {
+        AccountView(isAuthenticated: .constant(true))
+          .environmentObject(authViewModel)
+      } else {
+        AuthView(isAuthenticated: .constant(authViewModel.currentUser != nil)) {
+          showingAccount = false
+        }
+        .environmentObject(authViewModel)
+      }
+    }
+    .onAppear {
+      locationManager.manager.requestLocation()
+      clusteredAnnotations = viewModel.clusterAnnotations(clinics: viewModel.filteredClinics)
+    }
+    .onChange(of: viewModel.mapRegion) { newRegion in
+      if let newRegion = newRegion {
+        withAnimation(.easeInOut(duration: 0.5)) {
+          region = newRegion
+        }
+      }
+    }
+    .onChange(of: viewModel.filteredClinics) { newClinics in
+      clusteredAnnotations = viewModel.clusterAnnotations(clinics: newClinics)
+    }
+    .onChange(of: region.span.latitudeDelta) { newSpan in
+      viewModel.currentZoomLevel = newSpan
+      updateClustersWithDebounce()
+    }
+    .onChange(of: region.center.latitude) { _ in
+      updateClustersWithDebounce()
+    }
+    .onChange(of: region.center.longitude) { _ in
+      updateClustersWithDebounce()
+    }
+    .onChange(of: searchText) { newValue in
+      let filteredClinics = viewModel.clinics.filter { clinic in
+        searchText.isEmpty ||
+        clinic.name.localizedCaseInsensitiveContains(searchText)
+      }
+      viewModel.filteredClinics = filteredClinics
+    }
+  }
+  
+  func centerMapOnClinic(_ clinic: Clinic) {
+    NSLog("Centering on clinic: \(clinic.name)")
+    selectedClinic = clinic
+    showingFilters = false
+    
+    // Dismiss keyboard and reset search state
+    if isSearchActive {
+      isSearchActive = false
+      searchText = ""
+      UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                      to: nil, from: nil, for: nil)
+    }
+    
+    withAnimation(.spring()) {
+      showingPanel = true
+      panelHeight = 300
+    }
+    
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+      let desiredZoomSpan = MKCoordinateSpan(latitudeDelta: 0.015, longitudeDelta: 0.015)
+      let needsZoom = region.span.latitudeDelta > desiredZoomSpan.latitudeDelta * 0.1
+      
+      withAnimation(.easeInOut(duration: 0.5)) {
+        let screenHeight = UIScreen.main.bounds.height
+        let visibleMapHeight = screenHeight - panelHeight
+        let proportion = visibleMapHeight / screenHeight
+        
+        let zoomSpan = needsZoom ? desiredZoomSpan : region.span
+        let latitudeShift = zoomSpan.latitudeDelta * -(0.6 - proportion / 2)
+        
+        let adjustedCenter = CLLocationCoordinate2D(
+          latitude: clinic.coordinate.latitude + latitudeShift,
+          longitude: clinic.coordinate.longitude
+        )
+        
+        region = MKCoordinateRegion(
+          center: adjustedCenter,
+          span: zoomSpan
+        )
+      }
+    }
+  }
+  
+  func centerMap(on coordinate: CLLocationCoordinate2D) {
+    withAnimation(.easeInOut(duration: 0.5)) {
+      let screenHeight = UIScreen.main.bounds.height
+      let visibleMapHeight = screenHeight - panelHeight
+      let proportion = visibleMapHeight / screenHeight
+      
+      let zoomSpan = MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
+      let latitudeShift = zoomSpan.latitudeDelta * -(0.6 - proportion / 2)
+      
+      let adjustedCenter = CLLocationCoordinate2D(
+        latitude: coordinate.latitude + latitudeShift,
+        longitude: coordinate.longitude
+      )
+      
+      region = MKCoordinateRegion(
+        center: adjustedCenter,
+        span: zoomSpan
+      )
+    }
+  }
+  
+  private func updateClustersWithDebounce() {
+    clusteringWorkItem?.cancel()
+    let workItem = DispatchWorkItem { [self] in
+      clusteredAnnotations = viewModel.clusterAnnotations(clinics: viewModel.filteredClinics)
+    }
+    clusteringWorkItem = workItem
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: workItem)
+  }
+}
+
+struct Handle: View {
+  var body: some View {
+    RoundedRectangle(cornerRadius: 3)
+      .fill(Color.gray)
+      .frame(width: 40, height: 5)
+      .padding(.top, 10)
+  }
+}
+
+#Preview {
+  ContentView()
+}

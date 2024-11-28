@@ -1,3 +1,10 @@
+//
+//  ClinicRow.swift
+//  walkinwatch-ios
+//
+//  Created by Marcin Koziel on 2024-11-23.
+//
+
 import SwiftUI
 
 struct ClinicRow: View {

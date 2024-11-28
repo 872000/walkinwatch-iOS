@@ -1,3 +1,10 @@
+//
+//  SingleClinicMarker.swift
+//  walkinwatch-ios
+//
+//  Created by Marcin Koziel on 2024-11-27.
+//
+
 import SwiftUI
 import MapKit
 
