@@ -35,6 +35,11 @@ struct ResultsPanel: View {
         PanelContent(geometry: geometry)
       }
       .edgesIgnoringSafeArea(.bottom)
+      .onChange(of: isSearchActive) { newValue in
+        if newValue {
+          showingFilters = false
+        }
+      }
     }
   }
   
