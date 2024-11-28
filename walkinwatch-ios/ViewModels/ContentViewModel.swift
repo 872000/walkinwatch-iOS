@@ -58,7 +58,7 @@ class ContentViewModel: ObservableObject {
       let visibleMapHeight = screenHeight - panelHeight
       let proportion = visibleMapHeight / screenHeight
       
-      let latitudeShift = span.latitudeDelta * -(0.7 - proportion / 2)
+      let latitudeShift = span.latitudeDelta * -(0.6 - proportion / 2)
       
       let adjustedCenter = CLLocationCoordinate2D(
         latitude: userLocation.latitude + latitudeShift,

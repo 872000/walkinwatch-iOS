@@ -221,7 +221,7 @@ struct ResultsPanel: View {
           draggedOffset = translation
           
           let newHeight = previousHeight - translation
-          height = min(max(newHeight, 100), geometry.size.height * 0.8)
+          height = min(max(newHeight, 100), geometry.size.height * 0.7)
           
           if height < geometry.size.height * 0.40 {
             showingFilters = false
