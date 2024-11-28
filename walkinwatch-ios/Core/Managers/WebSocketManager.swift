@@ -10,9 +10,10 @@ import CoreLocation
 
 class WebSocketManager: WebSocketClientDelegate {
   static let shared = WebSocketManager()
-  private var webSocket: WebSocketClient?
+  private(set) var webSocket: WebSocketClient?
   var clinicsUpdateHandler: (([Clinic]) -> Void)?
   var currentLocation: CLLocationCoordinate2D?
+  var connectionStateHandler: ((Bool) -> Void)?
   
   private init() {
     do {
@@ -49,6 +50,7 @@ class WebSocketManager: WebSocketClientDelegate {
   
   func webSocketDidConnect() {
     NSLog("✅ WebSocket connected")
+    connectionStateHandler?(true)
     if let location = currentLocation {
       requestClinics(location)
     }
@@ -60,6 +62,7 @@ class WebSocketManager: WebSocketClientDelegate {
     } else {
       NSLog("WebSocket disconnected")
     }
+    connectionStateHandler?(false)
   }
   
   func webSocketDidReceiveMessage(_ message: String) {
