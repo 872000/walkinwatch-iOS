@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import MapKit
 
 struct ResultsPanel: View {
   @Binding var height: CGFloat
@@ -58,6 +59,13 @@ struct ResultsPanel: View {
     .cornerRadius(20, corners: [.topLeft, .topRight])
     .offset(y: showingPanel ? 0 : geometry.size.height - 40)
     .gesture(createDragGesture(geometry: geometry))
+    .onChange(of: selectedClinic) { clinic in
+      if clinic != nil {
+        withAnimation(.spring()) {
+          height = geometry.size.height * 0.79
+        }
+      }
+    }
   }
   
   @ViewBuilder
@@ -181,34 +189,119 @@ struct ResultsPanel: View {
   }
   
   private func ClinicDetailView(clinic: Clinic) -> some View {
-    VStack {
+    VStack(alignment: .leading, spacing: 12) {
       HStack {
         Spacer()
-        Button(action: { selectedClinic = nil }) {
+        Button {
+          print("Close button tapped")
+          selectedClinic = nil
+          showingFilters = false
+        } label: {
           Image(systemName: "xmark.circle.fill")
             .font(.title2)
             .foregroundColor(.gray)
         }
+        .buttonStyle(BorderlessButtonStyle())
+        .contentShape(Rectangle())
       }
-      .padding()
+      .padding(.horizontal)
       
-      Text(clinic.name)
-        .font(.title2)
-        .padding(.bottom)
-      
-      VStack(alignment: .leading, spacing: 12) {
-        HStack {
-          Image(systemName: "clock")
-          Text("Wait Time: \(clinic.waitTime)")
+      ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
+          AsyncImage(url: URL(string: clinic.imageURL ?? "")) { image in
+            image
+              .resizable()
+              .aspectRatio(contentMode: .fill)
+          } placeholder: {
+            Color.gray.opacity(0.2)
+          }
+          .frame(height: 160)
+          .clipped()
+          
+          VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+              Text(clinic.name)
+                .font(.title3)
+                .bold()
+              
+              HStack {
+                ForEach(0..<5) { index in
+                  Image(systemName: index < Int(clinic.rating) ? "star.fill" : "star")
+                    .foregroundColor(.yellow)
+                    .font(.caption)
+                }
+                Text("(\(clinic.numberOfRatings))")
+                  .font(.caption)
+                  .foregroundColor(.gray)
+              }
+            }
+            
+            VStack(alignment: .leading, spacing: 8) {
+              InfoRow(icon: "clock.fill", title: "Wait Time", value: clinic.waitTime)
+              InfoRow(icon: "location.fill", title: "Distance", value: clinic.distance)
+              InfoRow(icon: "map.fill", title: "Address", value: clinic.address)
+              InfoRow(icon: "phone.fill", title: "Phone", value: clinic.phoneNumber)
+            }
+            
+            Text("Services")
+              .font(.headline)
+              .padding(.top, 8)
+            
+            FlowLayout(spacing: 6) {
+              ForEach(clinic.services, id: \.self) { service in
+                Text(service)
+                  .font(.caption)
+                  .padding(.horizontal, 10)
+                  .padding(.vertical, 4)
+                  .background(Color.blue.opacity(0.1))
+                  .foregroundColor(.blue)
+                  .cornerRadius(12)
+              }
+            }
+            
+            HStack(spacing: 12) {
+              Button(action: {
+                let destination = MKMapItem(placemark: MKPlacemark(coordinate: clinic.coordinate))
+                destination.name = clinic.name
+                destination.openInMaps(launchOptions: [
+                  MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
+                ])
+              }) {
+                Label("Get Directions", systemImage: "location.fill")
+                  .frame(maxWidth: .infinity)
+              }
+              .buttonStyle(.borderedProminent)
+              
+              Button(action: {}) {
+                Label("Call", systemImage: "phone.fill")
+                  .frame(maxWidth: .infinity)
+              }
+              .buttonStyle(.bordered)
+            }
+            .padding(.top, 8)
+          }
+          .padding(.horizontal)
         }
-        HStack {
-          Image(systemName: "location")
-          Text("Distance: \(clinic.distance)")
-        }
+        .padding(.bottom, 40)
       }
-      .padding()
-      
-      Spacer()
+    }
+  }
+  
+  private struct InfoRow: View {
+    let icon: String
+    let title: String
+    let value: String
+    
+    var body: some View {
+      HStack {
+        Image(systemName: icon)
+          .foregroundColor(.blue)
+          .frame(width: 24)
+        Text(title + ":")
+          .foregroundColor(.gray)
+        Text(value)
+          .bold()
+      }
     }
   }
   

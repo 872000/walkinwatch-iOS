@@ -13,6 +13,13 @@ struct Clinic: Identifiable, Equatable {
   let waitTime: String
   let distance: String
   let coordinate: CLLocationCoordinate2D
+  let rating: Double
+  let numberOfRatings: Int
+  let imageURL: String?
+  let address: String
+  let isOpen: Bool
+  let services: [String]
+  let phoneNumber: String
   
   static func == (lhs: Clinic, rhs: Clinic) -> Bool {
     return lhs.id == rhs.id &&

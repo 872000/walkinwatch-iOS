@@ -96,7 +96,14 @@ class WebSocketManager: WebSocketClientDelegate {
             name: name,
             waitTime: waitTime,
             distance: distance,
-            coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)
+            coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon),
+            rating: clinicData["rating"] as? Double ?? 0.0,
+            numberOfRatings: clinicData["numberOfRatings"] as? Int ?? 0,
+            imageURL: clinicData["imageURL"] as? String,
+            address: clinicData["address"] as? String ?? "Address not available",
+            isOpen: clinicData["isOpen"] as? Bool ?? true,
+            services: clinicData["services"] as? [String] ?? [],
+            phoneNumber: clinicData["phoneNumber"] as? String ?? "Phone not available"
           )
         }
         DispatchQueue.main.async {

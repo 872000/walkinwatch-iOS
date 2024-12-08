@@ -29,9 +29,10 @@ struct AuthView: View {
         
         ScrollView {
           VStack(spacing: 30) {
-            Image(systemName: "clock.arrow.circlepath")
-              .font(.system(size: 80))
-              .foregroundColor(primaryColor)
+            Image("logo")
+              .resizable()
+              .scaledToFit()
+              .frame(width: 200, height: 200)
               .padding(.top, 40)
             
             VStack(spacing: 8) {
