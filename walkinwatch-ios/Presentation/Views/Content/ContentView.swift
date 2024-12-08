@@ -43,88 +43,105 @@ struct ContentView: View {
   @State private var isWebSocketConnected = WebSocketManager.shared.webSocket?.isConnected ?? false
   
   var body: some View {
-    ZStack {
-      if isWebSocketConnected {
-        MapView(
-          region: $region,
-          selectedClinic: $selectedClinic,
-          clusteredAnnotations: clusteredAnnotations,
-          allClinics: viewModel.clinics,
-          onClinicSelected: centerMapOnClinic,
-          onClusterTapped: { coordinate in
-            withAnimation {
-              region.span = MKCoordinateSpan(
-                latitudeDelta: region.span.latitudeDelta * 0.5,
-                longitudeDelta: region.span.longitudeDelta * 0.5
-              )
-              centerMap(on: coordinate)
-            }
-          }
-        )
-        .onReceive(locationManager.$location) { location in
-          if let location = location, !isInitialSetupComplete {
-            centerMap(on: location.coordinate)
-            hasCenteredOnUserLocation = true
-            WebSocketManager.shared.setInitialLocation(location.coordinate)
-            isInitialSetupComplete = true
-          }
-        }
-        
-        ResultsPanel(
-          height: $panelHeight,
-          showingPanel: $showingPanel,
-          draggedOffset: $draggedOffset,
-          selectedClinic: $selectedClinic,
-          showingFilters: $showingFilters,
-          isSearchActive: $isSearchActive,
-          clinics: viewModel.clinics,
-          onClinicSelected: centerMapOnClinic
-        )
-        .environmentObject(viewModel)
-        
-        VStack {
-          SearchBarView(
-            searchText: $searchText,
-            isSearchActive: $isSearchActive,
-            showingPanel: $showingPanel,
-            panelHeight: $panelHeight,
-            isAuthenticated: .constant(authViewModel.currentUser != nil),
-            showingAccount: $showingAccount
-          )
-          .environmentObject(authViewModel)
-          
-          Spacer()
-          
-          if !isSearchActive {
-            HStack {
-              Spacer()
-              MapControlsView(
-                showingFilters: $showingFilters,
-                showingPanel: $showingPanel,
-                panelHeight: $panelHeight,
-                onLocationButtonTapped: {
-                  if let userLocation = locationManager.location?.coordinate {
-                    centerMap(on: userLocation)
-                  }
+    let maxPanelHeight = UIScreen.main.bounds.height * 0.79
+    let currentPanelHeight = panelHeight + draggedOffset
+    let opacityValue = (maxPanelHeight - currentPanelHeight) / 100
+    
+    ZStack(alignment: .top) {
+      GeometryReader { geometry in
+        Color.clear.overlay {
+          if isWebSocketConnected {
+            MapView(
+              region: $region,
+              selectedClinic: $selectedClinic,
+              clusteredAnnotations: clusteredAnnotations,
+              allClinics: viewModel.clinics,
+              onClinicSelected: centerMapOnClinic,
+              onClusterTapped: { coordinate in
+                withAnimation {
+                  region.span = MKCoordinateSpan(
+                    latitudeDelta: region.span.latitudeDelta * 0.5,
+                    longitudeDelta: region.span.longitudeDelta * 0.5
+                  )
+                  centerMap(on: coordinate)
                 }
-              )
-              .padding(.trailing, 16)
-              .padding(.bottom, showingPanel ? panelHeight + draggedOffset : 100)
+              }
+            )
+            .onReceive(locationManager.$location) { location in
+              if let location = location, !isInitialSetupComplete {
+                centerMap(on: location.coordinate)
+                hasCenteredOnUserLocation = true
+                WebSocketManager.shared.setInitialLocation(location.coordinate)
+                isInitialSetupComplete = true
+              }
             }
+            .ignoresSafeArea()
+            .zIndex(0)
+            
+            if !isSearchActive {
+              VStack {
+                Spacer()
+                HStack {
+                  Spacer()
+                  MapControlsView(
+                    showingFilters: $showingFilters,
+                    showingPanel: $showingPanel,
+                    panelHeight: $panelHeight,
+                    onLocationButtonTapped: {
+                      if let userLocation = locationManager.location?.coordinate {
+                        centerMap(on: userLocation)
+                      }
+                    }
+                  )
+                  .padding(.trailing, 16)
+                  .padding(.bottom, showingPanel ? panelHeight + draggedOffset : 100)
+                  .opacity(min(1.0, opacityValue))
+                }
+              }
+              .zIndex(1)
+            }
+            
+            // Results Panel layer
+            ResultsPanel(
+              height: $panelHeight,
+              showingPanel: $showingPanel,
+              draggedOffset: $draggedOffset,
+              selectedClinic: $selectedClinic,
+              showingFilters: $showingFilters,
+              isSearchActive: $isSearchActive,
+              clinics: viewModel.clinics,
+              onClinicSelected: centerMapOnClinic
+            )
+            .environmentObject(viewModel)
+            .zIndex(2)
+            
+            if !showingPanel {
+              ShowClinicsButton {
+                withAnimation(.spring()) {
+                  showingPanel = true
+                  panelHeight = 300
+                }
+              }
+              .zIndex(2)
+            }
+          } else {
+            LoadingView()
           }
         }
-        
-        if !showingPanel {
-          ShowClinicsButton {
-            withAnimation(.spring()) {
-              showingPanel = true
-              panelHeight = 300
-            }
-          }
-        }
-      } else {
-        LoadingView()
       }
+      
+      SearchBarView(
+        searchText: $searchText,
+        isSearchActive: $isSearchActive,
+        showingPanel: $showingPanel,
+        panelHeight: $panelHeight,
+        isAuthenticated: .constant(authViewModel.currentUser != nil),
+        showingAccount: $showingAccount
+      )
+      .environmentObject(authViewModel)
+      .padding(.horizontal)
+      .padding(.top, 8)
+      .background(Color.white.opacity(0.001))
     }
     .sheet(isPresented: $showingAccount) {
       if authViewModel.currentUser != nil {
@@ -183,7 +200,6 @@ struct ContentView: View {
     selectedClinic = clinic
     showingFilters = false
     
-    // Dismiss keyboard and reset search state
     if isSearchActive {
       isSearchActive = false
       searchText = ""

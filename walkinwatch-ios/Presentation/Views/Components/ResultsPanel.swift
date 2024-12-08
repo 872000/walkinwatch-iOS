@@ -260,28 +260,40 @@ struct ResultsPanel: View {
               }
             }
             
-            HStack(spacing: 12) {
+            VStack(spacing: 12) {
               Button(action: {
-                let destination = MKMapItem(placemark: MKPlacemark(coordinate: clinic.coordinate))
-                destination.name = clinic.name
-                destination.openInMaps(launchOptions: [
-                  MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
-                ])
+                // TODO: Implement booking logic
+                print("Book appointment tapped")
               }) {
-                Label("Get Directions", systemImage: "location.fill")
+                Label("Book Appointment", systemImage: "calendar.badge.plus")
                   .frame(maxWidth: .infinity)
               }
               .buttonStyle(.borderedProminent)
-              
-              Button(action: {
-                let phoneNumber = clinic.phoneNumber.replacingOccurrences(of: " ", with: "")
-                guard let url = URL(string: "tel://\(phoneNumber)") else { return }
-                UIApplication.shared.open(url)
-              }) {
-                Label("Call", systemImage: "phone.fill")
-                  .frame(maxWidth: .infinity)
+              .tint(.blue)
+
+              HStack(spacing: 12) {
+                Button(action: {
+                  let destination = MKMapItem(placemark: MKPlacemark(coordinate: clinic.coordinate))
+                  destination.name = clinic.name
+                  destination.openInMaps(launchOptions: [
+                    MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
+                  ])
+                }) {
+                  Label("Get Directions", systemImage: "location.fill")
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                
+                Button(action: {
+                  let phoneNumber = clinic.phoneNumber.replacingOccurrences(of: " ", with: "")
+                  guard let url = URL(string: "tel://\(phoneNumber)") else { return }
+                  UIApplication.shared.open(url)
+                }) {
+                  Label("Call", systemImage: "phone.fill")
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
               }
-              .buttonStyle(.bordered)
             }
             .padding(.top, 8)
           }
@@ -374,7 +386,7 @@ struct ResultsPanel: View {
           draggedOffset = translation
           
           let newHeight = previousHeight - translation
-          height = min(max(newHeight, 100), geometry.size.height * 0.79)
+          height = min(max(newHeight, 100), geometry.size.height * 0.93)
           
           if height < geometry.size.height * 0.40 {
             showingFilters = false
