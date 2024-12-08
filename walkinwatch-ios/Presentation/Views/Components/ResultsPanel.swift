@@ -39,6 +39,7 @@ struct ResultsPanel: View {
       .onChange(of: isSearchActive) { newValue in
         if newValue {
           showingFilters = false
+          selectedClinic = nil
         }
       }
     }
@@ -272,7 +273,11 @@ struct ResultsPanel: View {
               }
               .buttonStyle(.borderedProminent)
               
-              Button(action: {}) {
+              Button(action: {
+                let phoneNumber = clinic.phoneNumber.replacingOccurrences(of: " ", with: "")
+                guard let url = URL(string: "tel://\(phoneNumber)") else { return }
+                UIApplication.shared.open(url)
+              }) {
                 Label("Call", systemImage: "phone.fill")
                   .frame(maxWidth: .infinity)
               }
@@ -299,9 +304,47 @@ struct ResultsPanel: View {
           .frame(width: 24)
         Text(title + ":")
           .foregroundColor(.gray)
-        Text(value)
-          .bold()
+        if title == "Phone" {
+          CopyableText(value: value, copyMessage: "Phone number copied!")
+        } else if title == "Address" {
+          CopyableText(value: value, copyMessage: "Address copied!")
+        } else {
+          Text(value)
+            .bold()
+        }
       }
+    }
+  }
+  
+  private struct CopyableText: View {
+    let value: String
+    let copyMessage: String
+    @State private var showCopiedNotification = false
+    
+    var body: some View {
+      Text(value)
+        .bold()
+        .onTapGesture {
+          UIPasteboard.general.string = value
+          showCopiedNotification = true
+          DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            showCopiedNotification = false
+          }
+        }
+        .overlay(
+          GeometryReader { geometry in
+            Text(copyMessage)
+              .font(.caption)
+              .padding(8)
+              .frame(width: geometry.size.width + 32)
+              .background(Color.black.opacity(0.75))
+              .foregroundColor(.white)
+              .cornerRadius(8)
+              .opacity(showCopiedNotification ? 1 : 0)
+              .animation(.easeInOut, value: showCopiedNotification)
+              .position(x: geometry.size.width/2, y: -30)
+          }
+        )
     }
   }
   
