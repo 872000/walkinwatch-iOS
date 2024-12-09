@@ -1,0 +1,155 @@
+//
+//  AppointmentBookingView.swift
+//  walkinwatch-ios
+//
+//  Created by Marcin Koziel on 2024-12-08.
+//
+
+import SwiftUI
+import CoreHaptics
+
+struct AppointmentBookingView: View {
+  let clinic: Clinic
+  @Environment(\.dismiss) private var dismiss
+  @State private var selectedTimeSlot: TimeSlot?
+  @StateObject private var viewModel = AppointmentBookingViewModel()
+  @State private var selectedDateIndex = 0
+  @State private var showConfirmation = false
+  @EnvironmentObject private var authViewModel: AuthViewModel
+  @State private var showingAuth = false
+  @State private var pendingAppointmentAction: (() -> Void)?
+  
+  @State private var internalSelectedDate: Date = {
+    let calendar = Calendar.current
+    let now = Date()
+    return calendar.date(from: calendar.dateComponents([.year, .month, .day], from: now)) ?? now
+  }()
+  var selectedDate: Date {
+    get { internalSelectedDate }
+    set {
+      let calendar = Calendar.current
+      if let dateWithoutTime = calendar.date(from: calendar.dateComponents([.year, .month, .day], from: newValue)) {
+        internalSelectedDate = dateWithoutTime
+      }
+    }
+  }
+  
+  var selectedDateBinding: Binding<Date> {
+    Binding(
+      get: { self.internalSelectedDate },
+      set: { newValue in
+        let calendar = Calendar.current
+        if let dateWithoutTime = calendar.date(from: calendar.dateComponents([.year, .month, .day], from: newValue)) {
+          self.internalSelectedDate = dateWithoutTime
+        }
+      }
+    )
+  }
+  
+  private var timeSlots: [TimeSlot] {
+    let calendar = Calendar.current
+    let selectedDateComponents = calendar.dateComponents([.year, .month, .day], from: selectedDate)
+    
+    // Filter time slots for the selected date
+    return clinic.availableTimeSlots?.compactMap { availableSlot -> TimeSlot? in
+      let slotDateComponents = calendar.dateComponents([.year, .month, .day], from: availableSlot.date)
+      
+      // Only show slots for the selected date
+      guard selectedDateComponents == slotDateComponents else { return nil }
+      
+      return TimeSlot(
+        time: availableSlot.time
+      )
+    } ?? []  // Return empty array instead of default slots
+  }
+  
+  private var nextSevenDays: [Date] {
+    (0...6).map { Calendar.current.date(byAdding: .day, value: $0, to: Date()) ?? Date() }
+  }
+  
+  var body: some View {
+    NavigationView {
+      ZStack {
+        AppointmentBookingContent(
+          clinic: clinic,
+          selectedTimeSlot: $selectedTimeSlot,
+          selectedDateIndex: $selectedDateIndex,
+          internalSelectedDate: $internalSelectedDate,
+          showConfirmation: $showConfirmation,
+          viewModel: viewModel,
+          timeSlots: timeSlots,
+          nextSevenDays: nextSevenDays,
+          onHaptic: playHaptic
+        )
+        
+        // Toast overlay
+        if let toast = viewModel.toast {
+          VStack {
+            ToastView(toast: toast) {
+              viewModel.toast = nil
+            }
+            Spacer()
+          }
+          .transition(.move(edge: .top))
+        }
+      }
+      .navigationTitle("Book Appointment")
+      .navigationBarTitleDisplayMode(.inline)
+      .sheet(isPresented: $showConfirmation) {
+        if let timeSlot = selectedTimeSlot {
+          BookingConfirmationSheet(
+            clinic: clinic,
+            date: selectedDate,
+            timeSlot: timeSlot,
+            viewModel: viewModel,
+            isPresented: $showConfirmation,
+            onBookingAttempt: handleAppointmentBooking
+          )
+        }
+      }
+      .onChange(of: viewModel.shouldDismissSheet) { shouldDismiss in
+        if shouldDismiss {
+          showConfirmation = false
+          viewModel.shouldDismissSheet = false
+        }
+      }
+      .onChange(of: viewModel.shouldDismissBookingView) { shouldDismiss in
+        if shouldDismiss {
+          dismiss()
+          viewModel.shouldDismissBookingView = false
+        }
+      }
+      .sheet(isPresented: $showingAuth) {
+        AuthView(isAuthenticated: .constant(authViewModel.currentUser != nil)) {
+          showingAuth = false
+          if authViewModel.currentUser != nil {
+            pendingAppointmentAction?()
+            pendingAppointmentAction = nil
+          }
+        }
+        .environmentObject(authViewModel)
+      }
+      .toolbar {
+        ToolbarItem(placement: .navigationBarLeading) {
+          Button("Cancel") {
+            dismiss()
+          }
+        }
+      }
+    }
+  }
+  
+  private func playHaptic() {
+    let generator = UIImpactFeedbackGenerator(style: .light)
+    generator.impactOccurred()
+  }
+  
+  private func handleAppointmentBooking(action: @escaping () -> Void) {
+    if authViewModel.currentUser == nil {
+      pendingAppointmentAction = action
+      showingAuth = true
+    } else {
+      action()
+    }
+  }
+}

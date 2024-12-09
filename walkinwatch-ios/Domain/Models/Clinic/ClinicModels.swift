@@ -20,6 +20,7 @@ struct Clinic: Identifiable, Equatable {
   let isOpen: Bool
   let services: [String]
   let phoneNumber: String
+  let availableTimeSlots: [AvailableTimeSlot]?
   
   static func == (lhs: Clinic, rhs: Clinic) -> Bool {
     return lhs.id == rhs.id &&
@@ -29,5 +30,19 @@ struct Clinic: Identifiable, Equatable {
     lhs.coordinate.latitude == rhs.coordinate.latitude &&
     lhs.coordinate.longitude == rhs.coordinate.longitude
   }
+}
+
+struct AvailableTimeSlot: Codable, Identifiable {
+    let id: UUID
+    let date: Date
+    let time: String
+    let isAvailable: Bool
+    
+    init(date: Date, time: String, isAvailable: Bool = true) {
+        self.id = UUID()
+        self.date = date
+        self.time = time
+        self.isAvailable = isAvailable
+    }
 }
 

@@ -41,6 +41,8 @@ struct ContentView: View {
   @State private var isSearchActive = false
   @State private var showingAccount = false
   @State private var isWebSocketConnected = WebSocketManager.shared.webSocket?.isConnected ?? false
+  @State private var showingAuth = false
+  @State private var pendingAppointmentAction: (() -> Void)?
   
   var body: some View {
     let maxPanelHeight = UIScreen.main.bounds.height * 0.79
@@ -154,6 +156,16 @@ struct ContentView: View {
         .environmentObject(authViewModel)
       }
     }
+    .sheet(isPresented: $showingAuth) {
+        AuthView(isAuthenticated: .constant(authViewModel.currentUser != nil)) {
+            showingAuth = false
+            if authViewModel.currentUser != nil {
+                pendingAppointmentAction?()
+                pendingAppointmentAction = nil
+            }
+        }
+        .environmentObject(authViewModel)
+    }
     .onAppear {
       isWebSocketConnected = WebSocketManager.shared.webSocket?.isConnected ?? false
       
@@ -265,6 +277,15 @@ struct ContentView: View {
     }
     clusteringWorkItem = workItem
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: workItem)
+  }
+  
+  func handleAppointmentBooking(action: @escaping () -> Void) {
+    if authViewModel.currentUser == nil {
+      pendingAppointmentAction = action
+      showingAuth = true
+    } else {
+      action()
+    }
   }
 }
 

@@ -18,7 +18,10 @@ class AuthViewModel: ObservableObject {
   @Published var name = ""
   @Published var token: String?
   
-  private init() {}
+  private init() {
+    self.currentUser = UserDefaultsManager.shared.getUser()
+    self.token = UserDefaultsManager.shared.getToken()
+  }
   
   func signIn(isSignUp: Bool, completion: @escaping (Bool) -> Void) {
     isLoading = true
@@ -71,11 +74,16 @@ class AuthViewModel: ObservableObject {
               let response = try JSONDecoder().decode(RegisterResponse.self, from: data)
               self?.currentUser = response.data
               self?.token = nil
+              UserDefaultsManager.shared.saveUser(response.data)
               completion(true)
             } else {
               let response = try JSONDecoder().decode(LoginResponse.self, from: data)
               self?.currentUser = response.data.user
               self?.token = response.data.token
+              UserDefaultsManager.shared.saveUser(response.data.user)
+              if let token = response.data.token {
+                UserDefaultsManager.shared.saveToken(token)
+              }
               completion(true)
             }
           } catch {
@@ -107,6 +115,7 @@ class AuthViewModel: ObservableObject {
       self.password = ""
       self.name = ""
       self.token = nil
+      UserDefaultsManager.shared.clearAll()
       completion()
     }
   }

@@ -103,7 +103,8 @@ class WebSocketManager: WebSocketClientDelegate {
             address: clinicData["address"] as? String ?? "Address not available",
             isOpen: clinicData["isOpen"] as? Bool ?? true,
             services: clinicData["services"] as? [String] ?? [],
-            phoneNumber: clinicData["phoneNumber"] as? String ?? "Phone not available"
+            phoneNumber: clinicData["phoneNumber"] as? String ?? "Phone not available",
+            availableTimeSlots: parseTimeSlots(clinicData["availableTimeSlots"] as? [[String: Any]])
           )
         }
         DispatchQueue.main.async {
@@ -117,5 +118,27 @@ class WebSocketManager: WebSocketClientDelegate {
   
   func send(event: String, data: [String: Any]) {
     webSocket?.send(event: event, data: data)
+  }
+  
+  private func parseTimeSlots(_ slotsData: [[String: Any]]?) -> [AvailableTimeSlot]? {
+    guard let slotsData = slotsData else { return nil }
+    
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    
+    return slotsData.compactMap { slotData in
+      guard let dateString = slotData["date"] as? String,
+            let time = slotData["time"] as? String,
+            let isAvailable = slotData["isAvailable"] as? Bool,
+            let date = formatter.date(from: dateString) else {
+        return nil
+      }
+      
+      return AvailableTimeSlot(
+        date: date,
+        time: time,
+        isAvailable: isAvailable
+      )
+    }
   }
 }

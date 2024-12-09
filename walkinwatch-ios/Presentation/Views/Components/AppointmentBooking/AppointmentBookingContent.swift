@@ -1,0 +1,50 @@
+//
+//  AppointmentBookingContent.swift
+//  walkinwatch-ios
+//
+//  Created by Marcin Koziel on 2024-12-09.
+//
+
+import SwiftUI
+
+struct AppointmentBookingContent: View {
+  let clinic: Clinic
+  @Binding var selectedTimeSlot: TimeSlot?
+  @Binding var selectedDateIndex: Int
+  @Binding var internalSelectedDate: Date
+  @Binding var showConfirmation: Bool
+  @ObservedObject var viewModel: AppointmentBookingViewModel
+  let timeSlots: [TimeSlot]
+  let nextSevenDays: [Date]
+  let onHaptic: () -> Void
+  
+  var body: some View {
+    VStack(spacing: 0) {
+      DateSelectionView(
+        selectedDateIndex: $selectedDateIndex,
+        internalSelectedDate: $internalSelectedDate,
+        nextSevenDays: nextSevenDays,
+        timeSlots: timeSlots,
+        onHaptic: onHaptic,
+        clinic: clinic
+      )
+      
+      TimeSlotSelectionView(
+        selectedDate: internalSelectedDate,
+        selectedTimeSlot: $selectedTimeSlot,
+        timeSlots: timeSlots,
+        onHaptic: onHaptic
+      )
+      
+      BookingButton(
+        isEnabled: selectedTimeSlot != nil,
+        isLoading: viewModel.isLoading,
+        action: {
+          onHaptic()
+          showConfirmation = true
+        }
+      )
+      .padding()
+    }
+  }
+}

@@ -12,13 +12,11 @@ struct ClusterMarker: View {
   
   var body: some View {
     ZStack {
-      // Outer circle (background)
       Circle()
         .fill(Color.white)
         .frame(width: 43, height: 43)
         .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
       
-      // Inner circle (color)
       Circle()
         .fill(Color.blue.opacity(0.8))
         .frame(width: 40, height: 40)

@@ -15,7 +15,7 @@
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="logo" translatesAutoresizingMaskIntoConstraints="NO" id="0pC-iX-gcS">
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="LogoIcon.png" translatesAutoresizingMaskIntoConstraints="NO" id="0pC-iX-gcS">
                                 <rect key="frame" x="21" y="196.66666666666663" width="351" height="284"/>
                                 <constraints>
                                     <constraint firstAttribute="height" constant="284" id="2qA-zl-cwy"/>
@@ -45,6 +45,6 @@
         </scene>
     </scenes>
     <resources>
-        <image name="logo" width="1024" height="1024"/>
+        <image name="LogoIcon.png" width="481.88235473632812" height="481.88235473632812"/>
     </resources>
 </document>

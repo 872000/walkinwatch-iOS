@@ -132,6 +132,9 @@ struct AuthView: View {
   }
 }
 
+// MARK: - Components 
+// TODO: Move to separate file
+
 struct CustomTextField: View {
   @Binding var text: String
   let icon: String

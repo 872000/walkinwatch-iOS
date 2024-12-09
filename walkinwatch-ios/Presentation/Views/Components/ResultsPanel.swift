@@ -19,6 +19,7 @@ struct ResultsPanel: View {
   @State private var selectedWaitTime: WaitTimeFilter = .all
   @State private var selectedDistance: DistanceFilter = .all
   @State private var selectedSort: SortOption = .waitTime
+  @State private var showBookingView = false
   
   @EnvironmentObject var viewModel: ContentViewModel
   
@@ -61,9 +62,18 @@ struct ResultsPanel: View {
     .offset(y: showingPanel ? 0 : geometry.size.height - 40)
     .gesture(createDragGesture(geometry: geometry))
     .onChange(of: selectedClinic) { clinic in
-      if clinic != nil {
-        withAnimation(.spring()) {
+      withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+        if clinic != nil {
           height = geometry.size.height * 0.79
+          previousHeight = height
+        }
+      }
+    }
+    .onChange(of: showingFilters) { isShowing in
+      withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+        if isShowing {
+          height = geometry.size.height * 0.79
+          previousHeight = height
         }
       }
     }
@@ -73,10 +83,22 @@ struct ResultsPanel: View {
   private func PanelMainContent() -> some View {
     if showingFilters {
       FilterView()
+        .transition(.asymmetric(
+          insertion: .move(edge: .bottom).combined(with: .opacity),
+          removal: .move(edge: .bottom).combined(with: .opacity)
+        ))
     } else if let clinic = selectedClinic {
       ClinicDetailView(clinic: clinic)
+        .transition(.asymmetric(
+          insertion: .move(edge: .trailing).combined(with: .opacity),
+          removal: .move(edge: .leading).combined(with: .opacity)
+        ))
     } else {
       ClinicListView()
+        .transition(.asymmetric(
+          insertion: .move(edge: .leading).combined(with: .opacity),
+          removal: .move(edge: .trailing).combined(with: .opacity)
+        ))
     }
   }
   
@@ -103,7 +125,11 @@ struct ResultsPanel: View {
         .font(.title2)
         .bold()
       Spacer()
-      Button(action: { showingFilters = false }) {
+      Button(action: {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+          showingFilters = false
+        }
+      }) {
         Image(systemName: "xmark.circle.fill")
           .font(.title2)
           .foregroundColor(.gray)
@@ -190,187 +216,280 @@ struct ResultsPanel: View {
   }
   
   private func ClinicDetailView(clinic: Clinic) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Spacer()
-        Button {
-          print("Close button tapped")
-          selectedClinic = nil
-          showingFilters = false
-        } label: {
-          Image(systemName: "xmark.circle.fill")
-            .font(.title2)
-            .foregroundColor(.gray)
+    ZStack(alignment: .top) {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 24) {
+                    Color.clear
+                        .frame(height: 70)
+                    
+                    ClinicImageView(imageURL: clinic.imageURL)
+                    
+                    VStack(spacing: 20) {
+                        ClinicTitleSection(clinic: clinic)
+                        StatusSection(clinic: clinic)
+                        LocationSection(clinic: clinic)
+                        ServicesSection(services: clinic.services)
+                        
+                        BookAppointmentButton(showBookingView: $showBookingView)
+                            .padding(.top, 16)
+                            .id("bookingButton")
+                    }
+                    .padding(.horizontal)
+                }
+                .padding(.bottom, 24)
+            }
         }
-        .buttonStyle(BorderlessButtonStyle())
-        .contentShape(Rectangle())
-      }
-      .padding(.horizontal)
-      
-      ScrollView {
-        VStack(alignment: .leading, spacing: 12) {
-          AsyncImage(url: URL(string: clinic.imageURL ?? "")) { image in
-            image
-              .resizable()
-              .aspectRatio(contentMode: .fill)
-          } placeholder: {
-            Color.gray.opacity(0.2)
-          }
-          .frame(height: 160)
-          .clipped()
-          
-          VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-              Text(clinic.name)
-                .font(.title3)
-                .bold()
-              
-              HStack {
-                ForEach(0..<5) { index in
-                  Image(systemName: index < Int(clinic.rating) ? "star.fill" : "star")
-                    .foregroundColor(.yellow)
-                    .font(.caption)
+        
+        DetailHeader(clinic: clinic, onClose: {
+            selectedClinic = nil
+            showingFilters = false
+        })
+        .zIndex(1)
+    }
+    .sheet(isPresented: $showBookingView) {
+        AppointmentBookingView(clinic: clinic)
+    }
+  }
+  
+  private struct DetailHeader: View {
+    let clinic: Clinic
+    let onClose: () -> Void
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(clinic.name)
+                        .font(.system(.headline, design: .rounded))
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                    
+                    StatusIndicator(isOpen: clinic.isOpen)
                 }
-                Text("(\(clinic.numberOfRatings))")
-                  .font(.caption)
-                  .foregroundColor(.gray)
-              }
-            }
-            
-            VStack(alignment: .leading, spacing: 8) {
-              InfoRow(icon: "clock.fill", title: "Wait Time", value: clinic.waitTime)
-              InfoRow(icon: "location.fill", title: "Distance", value: clinic.distance)
-              InfoRow(icon: "map.fill", title: "Address", value: clinic.address)
-              InfoRow(icon: "phone.fill", title: "Phone", value: clinic.phoneNumber)
-            }
-            
-            Text("Services")
-              .font(.headline)
-              .padding(.top, 8)
-            
-            FlowLayout(spacing: 6) {
-              ForEach(clinic.services, id: \.self) { service in
-                Text(service)
-                  .font(.caption)
-                  .padding(.horizontal, 10)
-                  .padding(.vertical, 4)
-                  .background(Color.blue.opacity(0.1))
-                  .foregroundColor(.blue)
-                  .cornerRadius(12)
-              }
-            }
-            
-            VStack(spacing: 12) {
-              Button(action: {
-                // TODO: Implement booking logic
-                print("Book appointment tapped")
-              }) {
-                Label("Book Appointment", systemImage: "calendar.badge.plus")
-                  .frame(maxWidth: .infinity)
-              }
-              .buttonStyle(.borderedProminent)
-              .tint(.blue)
-
-              HStack(spacing: 12) {
-                Button(action: {
-                  let destination = MKMapItem(placemark: MKPlacemark(coordinate: clinic.coordinate))
-                  destination.name = clinic.name
-                  destination.openInMaps(launchOptions: [
-                    MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
-                  ])
-                }) {
-                  Label("Get Directions", systemImage: "location.fill")
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
                 
-                Button(action: {
-                  let phoneNumber = clinic.phoneNumber.replacingOccurrences(of: " ", with: "")
-                  guard let url = URL(string: "tel://\(phoneNumber)") else { return }
-                  UIApplication.shared.open(url)
-                }) {
-                  Label("Call", systemImage: "phone.fill")
-                    .frame(maxWidth: .infinity)
+                Spacer()
+                
+                CloseButton {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                        onClose()
+                    }
                 }
-                .buttonStyle(.bordered)
-              }
             }
-            .padding(.top, 8)
-          }
-          .padding(.horizontal)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
         }
-        .padding(.bottom, 40)
-      }
+        .background(GlassBackground())
     }
   }
   
-  private struct InfoRow: View {
-    let icon: String
-    let title: String
-    let value: String
+  private struct StatusIndicator: View {
+    let isOpen: Bool
     
     var body: some View {
-      HStack {
-        Image(systemName: icon)
-          .foregroundColor(.blue)
-          .frame(width: 24)
-        Text(title + ":")
-          .foregroundColor(.gray)
-        if title == "Phone" {
-          CopyableText(value: value, copyMessage: "Phone number copied!")
-        } else if title == "Address" {
-          CopyableText(value: value, copyMessage: "Address copied!")
-        } else {
-          Text(value)
-            .bold()
+        HStack(spacing: 8) {
+            Circle()
+                .fill(isOpen ? Color.green : Color.red)
+                .frame(width: 6, height: 6)
+                .shadow(color: isOpen ? .green.opacity(0.3) : .red.opacity(0.3),
+                       radius: 2, x: 0, y: 1)
+            
+            Text(isOpen ? "Open" : "Closed")
+                .font(.system(.subheadline, design: .rounded))
+                .foregroundColor(.secondary)
         }
-      }
-    }
-  }
-  
-  private struct CopyableText: View {
-    let value: String
-    let copyMessage: String
-    @State private var showCopiedNotification = false
-    
-    var body: some View {
-      Text(value)
-        .bold()
-        .onTapGesture {
-          UIPasteboard.general.string = value
-          showCopiedNotification = true
-          DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            showCopiedNotification = false
-          }
-        }
-        .overlay(
-          GeometryReader { geometry in
-            Text(copyMessage)
-              .font(.caption)
-              .padding(8)
-              .frame(width: geometry.size.width + 32)
-              .background(Color.black.opacity(0.75))
-              .foregroundColor(.white)
-              .cornerRadius(8)
-              .opacity(showCopiedNotification ? 1 : 0)
-              .animation(.easeInOut, value: showCopiedNotification)
-              .position(x: geometry.size.width/2, y: -30)
-          }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        .background(
+            Capsule()
+                .fill(Color(isOpen ? .green : .red)
+                    .opacity(0.1))
         )
     }
   }
   
+  private struct CloseButton: View {
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.secondary)
+                .padding(8)
+                .background(
+                    Circle()
+                        .fill(Color.secondary.opacity(0.1))
+                )
+        }
+    }
+  }
+  
+  private struct VisualDivider: View {
+    var body: some View {
+        LinearGradient(
+            colors: [
+                Color.primary.opacity(0.05),
+                Color.clear
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: 12)
+    }
+  }
+  
+  private struct GlassBackground: View {
+    @Environment(\.colorScheme) var colorScheme
+    
+    var body: some View {
+        ZStack {
+            Color.clear
+                .background(.ultraThinMaterial)
+            
+            Color(colorScheme == .dark ? .black : .white)
+                .opacity(0.9)
+        }
+        .mask(Rectangle())
+    }
+  }
+  
+  private struct TranslucentBackground: View {
+    @Environment(\.colorScheme) var colorScheme
+    
+    var body: some View {
+        Color.clear
+            .background(.ultraThinMaterial)
+            .overlay(
+                Color(colorScheme == .dark ? .black : .white)
+                    .opacity(0.5)
+            )
+            .mask(Rectangle())
+    }
+  }
+  
+  private struct LocationSection: View {
+    let clinic: Clinic
+    
+    var body: some View {
+        Button {
+            let destination = MKMapItem(placemark: MKPlacemark(coordinate: clinic.coordinate))
+            destination.name = clinic.name
+            destination.openInMaps(launchOptions: [
+                MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving
+            ])
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Location", systemImage: "location.fill")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                
+                HStack {
+                    Text(clinic.address)
+                        .font(.subheadline)
+                        .foregroundColor(.primary)
+                        .multilineTextAlignment(.leading)
+                    
+                    Spacer()
+                    
+                    Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
+                        .foregroundColor(.blue)
+                        .font(.title3)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(Color.gray.opacity(0.1))
+            .cornerRadius(12)
+        }
+    }
+  }
+  
+  private struct BookAppointmentButton: View {
+    @Binding var showBookingView: Bool
+    
+    var body: some View {
+        Button(action: { showBookingView = true }) {
+            HStack {
+                Image(systemName: "calendar.badge.plus")
+                Text("Book Appointment")
+                    .fontWeight(.semibold)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 54)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color.blue)
+                    .shadow(color: .blue.opacity(0.3), radius: 8, y: 4)
+            )
+            .foregroundColor(.white)
+        }
+    }
+  }
+  
+  private struct StatusSection: View {
+    let clinic: Clinic
+    
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack(spacing: 24) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Wait Time", systemImage: "clock.fill")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Text(clinic.waitTime)
+                        .font(.headline)
+                }
+                
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Distance", systemImage: "location.fill")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    Text(clinic.distance)
+                        .font(.headline)
+                }
+            }
+            
+            Divider()
+            
+            Button {
+                guard let url = URL(string: "tel://\(clinic.phoneNumber.replacingOccurrences(of: " ", with: ""))") else { return }
+                UIApplication.shared.open(url)
+            } label: {
+                HStack {
+                    Label("Phone", systemImage: "phone.fill")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    Spacer()
+                    
+                    Text(clinic.phoneNumber)
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                    
+                    Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
+                        .foregroundColor(.blue)
+                        .font(.title3)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.gray.opacity(0.1))
+        .cornerRadius(12)
+    }
+  }
+  
   private func ClinicListView() -> some View {
-    VStack {
-      Text("Nearby Clinics")
-        .font(.headline)
-        .padding()
-      
+    VStack {   
       List(filteredClinics) { clinic in
         ClinicRow(clinic: clinic)
           .onTapGesture {
-            onClinicSelected(clinic)
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+              onClinicSelected(clinic)
+            }
           }
+          .transition(.scale.combined(with: .opacity))
       }
       .listStyle(PlainListStyle())
     }
@@ -408,6 +527,9 @@ struct ResultsPanel: View {
   }
 }
 
+// MARK: - Components 
+// TODO: Move to separate file
+
 struct FilterChip: View {
   let title: String
   let isSelected: Bool
@@ -424,4 +546,77 @@ struct FilterChip: View {
         .cornerRadius(20)
     }
   }
+}
+
+private struct ClinicImageView: View {
+    let imageURL: String?
+    
+    var body: some View {
+        AsyncImage(url: URL(string: imageURL ?? "")) { image in
+            image
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+        } placeholder: {
+            Image(systemName: "building.2")
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .foregroundColor(.gray)
+                .padding(40)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 200)
+        .background(Color.gray.opacity(0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+private struct ClinicTitleSection: View {
+    let clinic: Clinic
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(clinic.name)
+                .font(.title2)
+                .fontWeight(.bold)
+            
+            HStack(spacing: 4) {
+                ForEach(0..<5) { index in
+                    Image(systemName: index < Int(clinic.rating) ? "star.fill" : "star")
+                        .foregroundColor(.yellow)
+                }
+                Text("(\(clinic.numberOfRatings))")
+                    .foregroundColor(.secondary)
+            }
+            .font(.subheadline)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct ServicesSection: View {
+    let services: [String]
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Services", systemImage: "list.bullet.clipboard")
+                .font(.headline)
+                .foregroundColor(.secondary)
+            
+            FlowLayout(spacing: 8) {
+                ForEach(services, id: \.self) { service in
+                    Text(service)
+                        .font(.subheadline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.blue.opacity(0.1))
+                        .foregroundColor(.blue)
+                        .cornerRadius(16)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.gray.opacity(0.1))
+        .cornerRadius(12)
+    }
 }
