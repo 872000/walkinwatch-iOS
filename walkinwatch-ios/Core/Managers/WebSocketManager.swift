@@ -31,7 +31,11 @@ class WebSocketManager: WebSocketClientDelegate {
   
   func setInitialLocation(_ location: CLLocationCoordinate2D) {
     currentLocation = location
-    if webSocket?.isConnected == true {
+    requestClinicsIfReady()
+  }
+  
+  private func requestClinicsIfReady() {
+    if let location = currentLocation, webSocket?.isConnected == true {
       requestClinics(location)
     }
   }
@@ -51,9 +55,7 @@ class WebSocketManager: WebSocketClientDelegate {
   func webSocketDidConnect() {
     NSLog("✅ WebSocket connected")
     connectionStateHandler?(true)
-    if let location = currentLocation {
-      requestClinics(location)
-    }
+    requestClinicsIfReady()
   }
   
   func webSocketDidDisconnect(error: Error?) {

@@ -169,7 +169,9 @@ struct ContentView: View {
     .onAppear {
       isWebSocketConnected = WebSocketManager.shared.webSocket?.isConnected ?? false
       
+      locationManager.manager.requestWhenInUseAuthorization()
       locationManager.manager.requestLocation()
+      
       clusteredAnnotations = viewModel.clusterAnnotations(clinics: viewModel.filteredClinics)
       
       WebSocketManager.shared.connectionStateHandler = { isConnected in

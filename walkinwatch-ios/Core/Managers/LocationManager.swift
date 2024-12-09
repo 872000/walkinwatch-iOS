@@ -30,7 +30,9 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
       error = .authorizationDenied
     case .notDetermined:
       manager.requestWhenInUseAuthorization()
-    default:
+    case .authorizedWhenInUse, .authorizedAlways:
+      manager.requestLocation()
+    @unknown default:
       break
     }
   }
@@ -40,6 +42,9 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
   }
   
   func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+    if (error as? CLError)?.code == .locationUnknown {
+      return
+    }
     self.error = .updateFailed(error)
   }
 }
