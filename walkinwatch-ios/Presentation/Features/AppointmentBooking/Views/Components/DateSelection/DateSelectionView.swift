@@ -14,6 +14,7 @@ struct DateSelectionView: View {
   let timeSlots: [TimeSlot]
   let onHaptic: () -> Void
   let clinic: Clinic
+  private let primaryColor = Color.teal
   
   var body: some View {
     ScrollViewReader { proxy in

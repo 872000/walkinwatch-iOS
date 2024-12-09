@@ -50,22 +50,22 @@ struct AppointmentBookingView: View {
     let calendar = Calendar.current
     let selectedDateComponents = calendar.dateComponents([.year, .month, .day], from: selectedDate)
     
-    // Filter time slots for the selected date
     return clinic.availableTimeSlots?.compactMap { availableSlot -> TimeSlot? in
       let slotDateComponents = calendar.dateComponents([.year, .month, .day], from: availableSlot.date)
       
-      // Only show slots for the selected date
       guard selectedDateComponents == slotDateComponents else { return nil }
       
       return TimeSlot(
         time: availableSlot.time
       )
-    } ?? []  // Return empty array instead of default slots
+    } ?? []
   }
   
   private var nextSevenDays: [Date] {
     (0...6).map { Calendar.current.date(byAdding: .day, value: $0, to: Date()) ?? Date() }
   }
+  
+  private let primaryColor = Color.teal
   
   var body: some View {
     NavigationView {
@@ -82,7 +82,6 @@ struct AppointmentBookingView: View {
           onHaptic: playHaptic
         )
         
-        // Toast overlay
         if let toast = viewModel.toast {
           VStack {
             ToastView(toast: toast) {
@@ -134,6 +133,7 @@ struct AppointmentBookingView: View {
           Button("Cancel") {
             dismiss()
           }
+          .foregroundColor(primaryColor)
         }
       }
     }

@@ -16,11 +16,13 @@ struct SearchBarView: View {
   @Binding var showingAccount: Bool
   @EnvironmentObject var authViewModel: AuthViewModel
   
+  private let primaryColor = Color.teal
+  
   var body: some View {
     HStack(spacing: 0) {
       HStack {
         Image(systemName: isSearchActive ? "arrow.backward" : "magnifyingglass")
-          .foregroundColor(.gray)
+          .foregroundColor(primaryColor)
           .padding(.leading, 12)
           .onTapGesture {
             if isSearchActive {
@@ -50,14 +52,14 @@ struct SearchBarView: View {
             searchText = ""
           }) {
             Image(systemName: "xmark.circle.fill")
-              .foregroundColor(.gray)
+              .foregroundColor(primaryColor.opacity(0.6))
               .padding(.trailing, 8)
           }
         }
       }
       
       Rectangle()
-        .fill(Color.gray.opacity(0.2))
+        .fill(primaryColor.opacity(0.2))
         .frame(width: 1, height: 24)
         .padding(.horizontal, 8)
       
@@ -71,7 +73,7 @@ struct SearchBarView: View {
         Image(systemName: isAuthenticated ? "person.circle.fill" : "person.circle")
           .resizable()
           .frame(width: 30, height: 30)
-          .foregroundColor(.blue)
+          .foregroundColor(primaryColor)
           .padding(.trailing, 12)
       }
     }
@@ -79,7 +81,7 @@ struct SearchBarView: View {
     .background(
       Color(.systemBackground)
         .clipShape(Capsule())
-        .shadow(color: .black.opacity(0.15), radius: 10, x: 0, y: 5)
+        .shadow(color: primaryColor.opacity(0.15), radius: 10, x: 0, y: 5)
     )
     .padding(.horizontal)
     .padding(.top, 8)

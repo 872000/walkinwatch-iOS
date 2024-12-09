@@ -9,13 +9,14 @@ import SwiftUI
 
 struct ShowClinicsButton: View {
   let action: () -> Void
+  private let primaryColor = Color.teal
   
   var body: some View {
     Button(action: action) {
       HStack(spacing: 8) {
         Image(systemName: "chevron.up")
           .font(.system(size: 16, weight: .semibold))
-        Text("Show Clinics")
+        Text("Show Clinic List")
           .font(.system(size: 16, weight: .semibold))
       }
       .frame(height: 44)
@@ -23,13 +24,13 @@ struct ShowClinicsButton: View {
       .background(
         RoundedRectangle(cornerRadius: 22)
           .fill(Color(.systemBackground))
-          .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 4)
+          .shadow(color: primaryColor.opacity(0.15), radius: 8, x: 0, y: 4)
       )
       .overlay(
         RoundedRectangle(cornerRadius: 22)
-          .stroke(Color(.systemGray5), lineWidth: 1)
+          .stroke(primaryColor.opacity(0.3), lineWidth: 1)
       )
-      .foregroundColor(.primary)
+      .foregroundColor(primaryColor)
     }
     .position(x: UIScreen.main.bounds.width / 2, y: UIScreen.main.bounds.height - 120)
     .transition(.move(edge: .bottom))

@@ -12,6 +12,7 @@ struct AccountView: View {
   @Environment(\.presentationMode) var presentationMode
   @Binding var isAuthenticated: Bool
   @StateObject private var appointmentsViewModel = AppointmentsViewModel()
+  private let primaryColor = Color.teal
   
   var body: some View {
     NavigationView {
@@ -24,11 +25,13 @@ struct AccountView: View {
       .navigationTitle("Account")
       .navigationBarItems(trailing: Button("Done") {
         presentationMode.wrappedValue.dismiss()
-      })
+      }
+      .foregroundColor(primaryColor))
       .task {
         await appointmentsViewModel.forceRefresh()
       }
     }
+    .tint(primaryColor)
   }
   
   private var profileSection: some View {
@@ -39,7 +42,7 @@ struct AccountView: View {
         } placeholder: {
           Image(systemName: "person.circle.fill")
             .resizable()
-            .foregroundColor(.blue)
+            .foregroundColor(primaryColor)
         }
         .frame(width: 60, height: 60)
         
@@ -60,6 +63,7 @@ struct AccountView: View {
       NavigationLink(destination: AppointmentsListView().environmentObject(appointmentsViewModel)) {
         HStack {
           Label("My Appointments", systemImage: "calendar")
+            .foregroundColor(primaryColor)
           Spacer()
           if let count = appointmentsViewModel.appointments?.count {
             Text("\(count)")
@@ -75,14 +79,17 @@ struct AccountView: View {
     Section {
       NavigationLink(destination: Text("Edit Profile")) {
         Label("Edit Profile", systemImage: "person")
+          .foregroundColor(primaryColor)
       }
       
       NavigationLink(destination: Text("Notifications")) {
         Label("Notifications", systemImage: "bell")
+          .foregroundColor(primaryColor)
       }
       
       NavigationLink(destination: Text("Privacy")) {
         Label("Privacy", systemImage: "lock")
+          .foregroundColor(primaryColor)
       }
     }
   }

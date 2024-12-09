@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ClinicRow: View {
   let clinic: Clinic
+  private let primaryColor = Color.teal
   
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -50,7 +51,7 @@ struct ClinicRow: View {
               .foregroundColor(.gray)
             HStack(spacing: 4) {
               Image(systemName: "clock")
-                .foregroundColor(.blue)
+                .foregroundColor(primaryColor)
               Text(clinic.waitTime)
             }
             .font(.caption)
@@ -71,8 +72,8 @@ struct ClinicRow: View {
               .font(.caption)
               .padding(.horizontal, 8)
               .padding(.vertical, 4)
-              .background(Color.blue.opacity(0.1))
-              .foregroundColor(.blue)
+              .background(primaryColor.opacity(0.1))
+              .foregroundColor(primaryColor)
               .cornerRadius(12)
           }
         }

@@ -30,6 +30,8 @@ struct ResultsPanel: View {
     viewModel.filteredClinics
   }
   
+  private let primaryColor = Color.teal
+  
   var body: some View {
     GeometryReader { geometry in
       VStack(spacing: 0) {
@@ -419,8 +421,8 @@ struct ResultsPanel: View {
         .frame(height: 54)
         .background(
           RoundedRectangle(cornerRadius: 16)
-            .fill(Color.blue)
-            .shadow(color: .blue.opacity(0.3), radius: 8, y: 4)
+            .fill(Color.teal)
+            .shadow(color: .teal.opacity(0.3), radius: 8, y: 4)
         )
         .foregroundColor(.white)
       }
@@ -543,7 +545,7 @@ struct FilterChip: View {
         .font(.subheadline)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(isSelected ? Color.blue : Color.gray.opacity(0.1))
+        .background(isSelected ? Color.teal : Color.gray.opacity(0.1))
         .foregroundColor(isSelected ? .white : .primary)
         .cornerRadius(20)
     }
@@ -610,8 +612,8 @@ private struct ServicesSection: View {
             .font(.subheadline)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(Color.blue.opacity(0.1))
-            .foregroundColor(.blue)
+            .background(Color.teal.opacity(0.1))
+            .foregroundColor(.teal)
             .cornerRadius(16)
         }
       }

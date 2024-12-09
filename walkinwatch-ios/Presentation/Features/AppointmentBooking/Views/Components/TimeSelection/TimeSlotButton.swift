@@ -11,6 +11,7 @@ struct TimeSlotButton: View {
   let slot: TimeSlot
   let isSelected: Bool
   let action: () -> Void
+  private let primaryColor = Color.teal
   
   var body: some View {
     Button(action: {
@@ -25,17 +26,17 @@ struct TimeSlotButton: View {
         .background(
           RoundedRectangle(cornerRadius: 12)
             .fill(isSelected ? 
-                  LinearGradient(colors: [.blue, .blue.opacity(0.8)], startPoint: .top, endPoint: .bottom) : 
+                  LinearGradient(colors: [primaryColor, primaryColor.opacity(0.8)], startPoint: .top, endPoint: .bottom) : 
                     LinearGradient(colors: [.gray.opacity(0.1), .gray.opacity(0.1)], startPoint: .top, endPoint: .bottom)
                  )
         )
         .foregroundColor(isSelected ? .white : .primary)
         .overlay(
           RoundedRectangle(cornerRadius: 12)
-            .stroke(isSelected ? Color.blue.opacity(0.5) : Color.gray.opacity(0.2), lineWidth: isSelected ? 2 : 1)
+            .stroke(isSelected ? primaryColor.opacity(0.5) : Color.gray.opacity(0.2), lineWidth: isSelected ? 2 : 1)
         )
         .shadow(
-          color: isSelected ? Color.blue.opacity(0.3) : .clear,
+          color: isSelected ? primaryColor.opacity(0.3) : .clear,
           radius: 8,
           x: 0,
           y: isSelected ? 4 : 0

@@ -12,6 +12,7 @@ struct TimeSlotSelectionView: View {
   @Binding var selectedTimeSlot: TimeSlot?
   let timeSlots: [TimeSlot]
   let onHaptic: () -> Void
+  private let primaryColor = Color.teal
   
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {

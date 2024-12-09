@@ -11,6 +11,7 @@ struct TimeSlotsGrid: View {
   let timeSlots: [TimeSlot]
   @Binding var selectedTimeSlot: TimeSlot?
   let onHaptic: () -> Void
+  private let primaryColor = Color.teal
   
   var body: some View {
     LazyVGrid(

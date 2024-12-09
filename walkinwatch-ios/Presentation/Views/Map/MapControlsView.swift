@@ -12,6 +12,7 @@ struct MapControlsView: View {
   @Binding var showingPanel: Bool
   @Binding var panelHeight: CGFloat
   let onLocationButtonTapped: () -> Void
+  private let primaryColor = Color.teal
   
   var body: some View {
     VStack(spacing: 8) {
@@ -30,7 +31,7 @@ struct MapControlsView: View {
           .frame(width: 44, height: 44)
           .background(
             RoundedRectangle(cornerRadius: 14)
-              .fill(showingFilters ? Color.blue : Color(.systemBackground))
+              .fill(showingFilters ? primaryColor : Color(.systemBackground))
           )
           .overlay(
             RoundedRectangle(cornerRadius: 14)

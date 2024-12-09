@@ -10,6 +10,7 @@ import SwiftUI
 struct AppointmentDetailsView: View {
   let date: Date
   let timeSlot: TimeSlot
+  private let primaryColor = Color.teal
   
   var body: some View {
     VStack(spacing: 20) {
@@ -27,10 +28,10 @@ struct AppointmentDetailsView: View {
         
         Text(timeSlot.time)
           .font(.title2)
-          .foregroundColor(.blue)
+          .foregroundColor(primaryColor)
           .padding(.vertical, 8)
           .padding(.horizontal, 16)
-          .background(Color.blue.opacity(0.1))
+          .background(primaryColor.opacity(0.1))
           .cornerRadius(12)
       }
     }
@@ -42,7 +43,7 @@ struct AppointmentDetailsView: View {
     )
     .overlay(
       RoundedRectangle(cornerRadius: 20)
-        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+        .stroke(primaryColor.opacity(0.2), lineWidth: 1)
     )
   }
 }

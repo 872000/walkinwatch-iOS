@@ -15,6 +15,7 @@ struct BookingConfirmationSheet: View {
   @Binding var isPresented: Bool
   @Environment(\.dismiss) private var dismiss
   let onBookingAttempt: ((@escaping () -> Void) -> Void)?
+  private let primaryColor = Color.teal
   
   var body: some View {
     NavigationView {
@@ -34,6 +35,7 @@ struct BookingConfirmationSheet: View {
             Button("Cancel") {
               dismiss()
             }
+            .foregroundColor(primaryColor)
           }
         }
       }
@@ -77,6 +79,7 @@ struct BookingConfirmButton: View {
   let timeSlot: TimeSlot
   @Binding var isPresented: Bool
   let onBookingAttempt: ((@escaping () -> Void) -> Void)?
+  private let primaryColor = Color.teal
   
   var body: some View {
     Button(action: handleBooking) {
@@ -92,12 +95,12 @@ struct BookingConfirmButton: View {
       }
       .frame(maxWidth: .infinity)
       .frame(height: 56)
-      .background(viewModel.isLoading ? Color.blue.opacity(0.8) : Color.blue)
+      .background(viewModel.isLoading ? primaryColor.opacity(0.8) : primaryColor)
       .foregroundColor(.white)
       .cornerRadius(16)
     }
     .disabled(viewModel.isLoading)
-    .shadow(color: .blue.opacity(0.3), radius: 8, y: 4)
+    .shadow(color: primaryColor.opacity(0.3), radius: 8, y: 4)
   }
   
   private func handleBooking() {

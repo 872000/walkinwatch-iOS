@@ -11,6 +11,7 @@ struct DateCell: View {
   let date: Date
   let isSelected: Bool
   let hasAvailableSlots: Bool
+  private let primaryColor = Color.teal
   
   var body: some View {
     VStack(spacing: 8) {
@@ -22,12 +23,18 @@ struct DateCell: View {
         .fontWeight(.semibold)
       
       Circle()
-        .fill(hasAvailableSlots ? Color.green : Color.red)
+        .fill(hasAvailableSlots 
+              ? (isSelected ? .white : .green)
+              : Color.red)
         .frame(width: 6, height: 6)
-        .opacity(0.8)
+        .opacity(isSelected ? 1 : 0.8)
+        .shadow(color: hasAvailableSlots 
+                ? (isSelected ? .white.opacity(0.5) : .green.opacity(0.3))
+                : .red.opacity(0.3),
+                radius: 2, x: 0, y: 1)
     }
     .frame(width: 45, height: 70)
-    .background(isSelected ? Color.blue : Color.gray.opacity(0.1))
+    .background(isSelected ? primaryColor : Color.gray.opacity(0.1))
     .foregroundColor(isSelected ? .white : .primary)
     .cornerRadius(12)
   }

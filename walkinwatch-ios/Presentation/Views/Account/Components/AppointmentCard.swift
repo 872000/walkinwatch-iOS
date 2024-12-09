@@ -11,10 +11,10 @@ struct AppointmentCard: View {
   let appointment: Appointment
   @EnvironmentObject private var viewModel: AppointmentsViewModel
   @State private var showingCancelAlert = false
+  private let primaryColor = Color.teal
   
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      // Header with status badge
       HStack {
         StatusBadge(status: appointment.status)
         Spacer()
@@ -26,27 +26,23 @@ struct AppointmentCard: View {
       
       Divider()
       
-      // Main content
       VStack(alignment: .leading, spacing: 16) {
-        // Time slot
         HStack(spacing: 12) {
           Image(systemName: "clock.fill")
-            .foregroundColor(.blue)
+            .foregroundColor(primaryColor)
           Text(appointment.timeSlot)
             .font(.headline)
           Spacer()
         }
         
-        // Clinic info
         HStack(spacing: 12) {
           Image(systemName: "building.2.fill")
-            .foregroundColor(.blue)
+            .foregroundColor(primaryColor)
           Text("Clinic Name")
             .font(.subheadline)
             .foregroundColor(.secondary)
         }
         
-        // Cancel button (only for scheduled appointments)
         if appointment.status == .scheduled {
           Button(action: { showingCancelAlert = true }) {
             HStack {
@@ -72,7 +68,7 @@ struct AppointmentCard: View {
     .background(
       RoundedRectangle(cornerRadius: 16)
         .fill(Color(.systemBackground))
-        .shadow(color: .black.opacity(0.1), radius: 8, y: 4)
+        .shadow(color: primaryColor.opacity(0.1), radius: 8, y: 4)
     )
     .alert("Cancel Appointment", isPresented: $showingCancelAlert) {
       Button("Cancel Appointment", role: .destructive) {
