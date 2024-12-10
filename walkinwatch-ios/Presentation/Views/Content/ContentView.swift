@@ -132,18 +132,20 @@ struct ContentView: View {
         }
       }
       
-      SearchBarView(
-        searchText: $searchText,
-        isSearchActive: $isSearchActive,
-        showingPanel: $showingPanel,
-        panelHeight: $panelHeight,
-        isAuthenticated: .constant(authViewModel.currentUser != nil),
-        showingAccount: $showingAccount
-      )
-      .environmentObject(authViewModel)
-      .padding(.horizontal)
-      .padding(.top, 8)
-      .background(Color.white.opacity(0.001))
+      if isWebSocketConnected {
+        SearchBarView(
+          searchText: $searchText,
+          isSearchActive: $isSearchActive,
+          showingPanel: $showingPanel,
+          panelHeight: $panelHeight,
+          isAuthenticated: .constant(authViewModel.currentUser != nil),
+          showingAccount: $showingAccount
+        )
+        .environmentObject(authViewModel)
+        .padding(.horizontal)
+        .padding(.top, 8)
+        .background(Color.white.opacity(0.001))
+      }
     }
     .sheet(isPresented: $showingAccount) {
       if authViewModel.currentUser != nil {
