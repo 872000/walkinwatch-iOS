@@ -70,22 +70,14 @@ class AuthViewModel: ObservableObject {
         switch httpResponse.statusCode {
         case 200...299:
           do {
-            if isSignUp {
-              let response = try JSONDecoder().decode(RegisterResponse.self, from: data)
-              self?.currentUser = response.data
-              self?.token = nil
-              UserDefaultsManager.shared.saveUser(response.data)
-              completion(true)
-            } else {
-              let response = try JSONDecoder().decode(LoginResponse.self, from: data)
-              self?.currentUser = response.data.user
-              self?.token = response.data.token
-              UserDefaultsManager.shared.saveUser(response.data.user)
-              if let token = response.data.token {
-                UserDefaultsManager.shared.saveToken(token)
-              }
-              completion(true)
+            let response = try JSONDecoder().decode(LoginResponse.self, from: data)
+            self?.currentUser = response.data.user
+            self?.token = response.data.token
+            UserDefaultsManager.shared.saveUser(response.data.user)
+            if let token = response.data.token {
+              UserDefaultsManager.shared.saveToken(token)
             }
+            completion(true)
           } catch {
             print("Decode error:", error)
             self?.errorMessage = "Failed to parse success response"

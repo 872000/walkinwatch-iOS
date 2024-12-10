@@ -17,30 +17,34 @@ struct MapView: View {
   let onClusterTapped: (CLLocationCoordinate2D) -> Void
   
   var body: some View {
-    Map(
-      coordinateRegion: $region,
-      showsUserLocation: true,
-      userTrackingMode: .none,
-      annotationItems: clusteredAnnotations
-    ) { cluster in
-      MapAnnotation(coordinate: cluster.coordinate) {
-        if cluster.clinics.count == 1 {
-          SingleClinicMarker(
-            clinic: cluster.clinics[0],
-            isSelected: selectedClinic?.id == cluster.clinics[0].id,
-            allClinics: allClinics
-          )
-          .onTapGesture {
-            onClinicSelected(cluster.clinics[0])
-          }
-        } else {
-          ClusterMarker(count: cluster.clinics.count)
+      Map(
+        coordinateRegion: $region,
+        showsUserLocation: true,
+        userTrackingMode: .none,
+        annotationItems: clusteredAnnotations
+      ) { cluster in
+        MapAnnotation(coordinate: cluster.coordinate) {
+          if cluster.clinics.count == 1 {
+            SingleClinicMarker(
+              clinic: cluster.clinics[0],
+              isSelected: selectedClinic?.id == cluster.clinics[0].id,
+              allClinics: allClinics
+            )
             .onTapGesture {
-              onClusterTapped(cluster.coordinate)
+              onClinicSelected(cluster.clinics[0])
             }
+          } else {
+            ClusterMarker(count: cluster.clinics.count)
+              .onTapGesture {
+                onClusterTapped(cluster.coordinate)
+              }
+          }
         }
       }
-    }
-    .ignoresSafeArea()
+      .ignoresSafeArea()
+      .mapControls {
+        MapScaleView()
+          .mapControlVisibility(.hidden)
+      }
   }
 } 

@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ClusterMarker: View {
   let count: Int
+  private let primaryColor = Color.teal
   
   var body: some View {
     ZStack {
@@ -18,7 +19,7 @@ struct ClusterMarker: View {
         .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
       
       Circle()
-        .fill(Color.blue.opacity(0.8))
+        .fill(primaryColor.opacity(0.8))
         .frame(width: 40, height: 40)
       
       Text("\(count)+")

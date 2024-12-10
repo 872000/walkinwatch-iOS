@@ -8,11 +8,13 @@
 import SwiftUI
 
 struct EmptyAppointmentsView: View {
+  private let primaryColor = Color.teal
+  
   var body: some View {
     VStack(spacing: 20) {
       Image(systemName: "calendar.badge.plus")
         .font(.system(size: 64))
-        .foregroundColor(.blue)
+        .foregroundColor(primaryColor)
       
       Text("No Appointments")
         .font(.title3)
@@ -31,13 +33,13 @@ struct EmptyAppointmentsView: View {
           .frame(height: 50)
           .background(
             LinearGradient(
-              colors: [.blue, .blue.opacity(0.8)],
+              colors: [primaryColor, primaryColor.opacity(0.8)],
               startPoint: .top,
               endPoint: .bottom
             )
           )
           .cornerRadius(12)
-          .shadow(color: .blue.opacity(0.3), radius: 8, y: 4)
+          .shadow(color: primaryColor.opacity(0.3), radius: 8, y: 4)
       }
       .padding(.top, 10)
       .padding(.horizontal, 40)

@@ -26,8 +26,3 @@ struct UserData: Codable, Equatable {
     return lhs.name == rhs.name && lhs.email == rhs.email
   }
 }
-
-struct RegisterResponse: Codable {
-  let status: String
-  let data: UserData
-} 
