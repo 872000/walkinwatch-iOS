@@ -11,7 +11,7 @@ struct AppointmentsListView: View {
   @EnvironmentObject private var viewModel: AppointmentsViewModel
   @State private var sortOption: AppointmentSortOption = .date
   @State private var sortOrder: SortOrder = .ascending
-  @State private var statusFilter: Set<AppointmentStatus> = Set(AppointmentStatus.allCases)
+  @State private var statusFilter: Set<AppointmentStatus> = [.scheduled]
   
   enum AppointmentSortOption {
     case date
