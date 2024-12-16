@@ -14,6 +14,25 @@ class AppointmentsViewModel: ObservableObject {
   @Published var error: String?
   @Published var isCancelling = false
   
+  init() {
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(handleAppointmentStatusUpdate),
+      name: .appointmentStatusUpdated,
+      object: nil
+    )
+  }
+  
+  deinit {
+    NotificationCenter.default.removeObserver(self)
+  }
+  
+  @objc private func handleAppointmentStatusUpdate() {
+    Task {
+      await forceRefresh()
+    }
+  }
+  
   func forceRefresh() async {
     isLoading = true
     do {

@@ -56,7 +56,8 @@ struct AppointmentBookingView: View {
       guard selectedDateComponents == slotDateComponents else { return nil }
       
       return TimeSlot(
-        time: availableSlot.time
+        time: availableSlot.time,
+        isAvailable: availableSlot.isAvailable
       )
     } ?? []
   }

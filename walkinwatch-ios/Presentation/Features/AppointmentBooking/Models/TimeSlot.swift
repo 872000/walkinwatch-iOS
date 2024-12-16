@@ -10,4 +10,5 @@ import SwiftUI
 struct TimeSlot: Identifiable, Equatable {
     let id = UUID()
     let time: String
-} 
+    let isAvailable: Bool?
+}

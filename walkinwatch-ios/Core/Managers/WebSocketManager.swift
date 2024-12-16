@@ -85,7 +85,8 @@ class WebSocketManager: WebSocketClientDelegate {
          let clinicsData = result["clinics"] as? [[String: Any]] {
         
         let clinics = clinicsData.compactMap { clinicData -> Clinic? in
-          guard let name = clinicData["name"] as? String,
+          guard let id = clinicData["id"] as? String,
+                let name = clinicData["name"] as? String,
                 let waitTime = clinicData["waitTime"] as? String,
                 let distance = clinicData["distance"] as? String,
                 let coordinate = clinicData["coordinate"] as? [String: Any],
@@ -94,7 +95,7 @@ class WebSocketManager: WebSocketClientDelegate {
             return nil
           }
           return Clinic(
-            id: UUID(),
+            id: id,
             name: name,
             waitTime: waitTime,
             distance: distance,

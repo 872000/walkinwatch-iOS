@@ -13,6 +13,8 @@ enum AppointmentError: Error {
   case invalidResponse
   case bookingFailed(String)
   case authenticationRequired
+  case checkInFailed(String)
+  case startServiceFailed(String)
 }
 
 class AppointmentService {
@@ -89,34 +91,6 @@ class AppointmentService {
     }
   }
   
-  private func createDateDecodingStrategy() -> JSONDecoder.DateDecodingStrategy {
-    return .custom { decoder in
-      let container = try decoder.singleValueContainer()
-      let dateString = try container.decode(String.self)
-      
-      let dateFormatter = DateFormatter()
-      dateFormatter.timeZone = TimeZone(abbreviation: "UTC")
-      
-      let formats = [
-        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-        "yyyy-MM-dd'T'HH:mm:ss'Z'",
-        "yyyy-MM-dd'T'HH:mm:ssZ"
-      ]
-      
-      for format in formats {
-        dateFormatter.dateFormat = format
-        if let date = dateFormatter.date(from: dateString) {
-          return date
-        }
-      }
-      
-      throw DecodingError.dataCorruptedError(
-        in: container,
-        debugDescription: "Cannot decode date string \(dateString)"
-      )
-    }
-  }
-  
   func cancelAppointment(appointmentId: String) async throws -> Bool {
     guard let url = URL(string: "\(baseURL)/appointments/\(appointmentId)") else {
       throw AppointmentError.invalidURL
@@ -153,4 +127,98 @@ class AppointmentService {
       throw AppointmentError.bookingFailed("Failed to cancel appointment")
     }
   }
-} 
+  
+  func checkIn(appointmentId: String) async throws -> Bool {
+    guard let url = URL(string: "\(baseURL)/appointments/\(appointmentId)/check-in") else {
+      throw AppointmentError.invalidURL
+    }
+    
+    guard let token = AuthViewModel.shared.token else {
+      throw AppointmentError.authenticationRequired
+    }
+    
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    
+    let (data, response) = try await URLSession.shared.data(for: request)
+    
+    guard let httpResponse = response as? HTTPURLResponse else {
+      throw AppointmentError.invalidResponse
+    }
+    
+    switch httpResponse.statusCode {
+    case 200:
+      return true
+    case 401:
+      throw AppointmentError.authenticationRequired
+    case 404:
+      throw AppointmentError.checkInFailed("Appointment not found")
+    default:
+      let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data)
+      throw AppointmentError.checkInFailed(errorResponse?.message ?? "Failed to check in")
+    }
+  }
+  
+  func startService(appointmentId: String) async throws -> Bool {
+    guard let url = URL(string: "\(baseURL)/appointments/\(appointmentId)/start-service") else {
+      throw AppointmentError.invalidURL
+    }
+    
+    guard let token = AuthViewModel.shared.token else {
+      throw AppointmentError.authenticationRequired
+    }
+    
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    
+    let (data, response) = try await URLSession.shared.data(for: request)
+    
+    guard let httpResponse = response as? HTTPURLResponse else {
+      throw AppointmentError.invalidResponse
+    }
+    
+    switch httpResponse.statusCode {
+    case 200:
+      return true
+    case 401:
+      throw AppointmentError.authenticationRequired
+    case 404:
+      throw AppointmentError.startServiceFailed("Appointment not found")
+    default:
+      let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data)
+      throw AppointmentError.startServiceFailed(errorResponse?.message ?? "Failed to start service")
+    }
+  }
+  
+  private func createDateDecodingStrategy() -> JSONDecoder.DateDecodingStrategy {
+    return .custom { decoder in
+      let container = try decoder.singleValueContainer()
+      let dateString = try container.decode(String.self)
+      
+      let dateFormatter = DateFormatter()
+      dateFormatter.timeZone = TimeZone(abbreviation: "UTC")
+      
+      let formats = [
+        "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+        "yyyy-MM-dd'T'HH:mm:ssZ"
+      ]
+      
+      for format in formats {
+        dateFormatter.dateFormat = format
+        if let date = dateFormatter.date(from: dateString) {
+          return date
+        }
+      }
+      
+      throw DecodingError.dataCorruptedError(
+        in: container,
+        debugDescription: "Cannot decode date string \(dateString)"
+      )
+    }
+  }
+}

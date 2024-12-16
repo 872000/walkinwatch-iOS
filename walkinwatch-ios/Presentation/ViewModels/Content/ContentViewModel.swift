@@ -143,7 +143,7 @@ class ContentViewModel: ObservableObject {
   public func clusterAnnotations(clinics: [Clinic]) -> [ClusteredAnnotation] {
     let threshold = getClusteringThreshold()
     var clusters: [ClusteredAnnotation] = []
-    var processedClinics = Set<UUID>()
+    var processedClinics = Set<String>()
     
     for clinic in clinics {
       if processedClinics.contains(clinic.id) { continue }

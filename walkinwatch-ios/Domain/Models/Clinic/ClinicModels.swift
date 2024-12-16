@@ -8,7 +8,7 @@
 import CoreLocation
 
 struct Clinic: Identifiable, Equatable {
-  let id: UUID
+  let id: String
   let name: String
   let waitTime: String
   let distance: String

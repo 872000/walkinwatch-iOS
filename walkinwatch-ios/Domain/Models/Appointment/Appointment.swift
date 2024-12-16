@@ -9,17 +9,19 @@ import Foundation
 import SwiftUI
 
 struct Appointment: Identifiable, Codable {
-  let id: String
-  let clinicId: String
-  let userId: String
-  let date: Date
-  let timeSlot: String
-  let status: AppointmentStatus
-  let createdAt: Date
-  let updatedAt: Date
+    let id: String
+    let clinicId: String
+    let userId: String
+    let date: Date
+    let timeSlot: String
+    let status: AppointmentStatus
+    let checkInTime: Date?
+    let serviceStartTime: Date?
+    let createdAt: Date
+    let updatedAt: Date
 }
 
-enum AppointmentStatus: String, Codable {
+enum AppointmentStatus: String, Codable, CaseIterable {
   case scheduled = "SCHEDULED"
   case completed = "COMPLETED"
   case cancelled = "CANCELLED"

@@ -106,7 +106,7 @@ struct BookingConfirmButton: View {
   private func handleBooking() {
     let bookingAction = {
       viewModel.bookAppointment(
-        clinicId: clinic.id.uuidString,
+        clinicId: clinic.id,
         date: date,
         timeSlot: timeSlot.time
       )
