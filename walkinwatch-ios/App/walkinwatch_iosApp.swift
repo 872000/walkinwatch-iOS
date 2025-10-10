@@ -14,8 +14,9 @@ struct walkinwatch_iosApp: App {
   
   var body: some Scene {
     WindowGroup {
-      ContentView()
-        .environmentObject(authViewModel)
+        ChatbotView()
+//      ContentView()
+//        .environmentObject(authViewModel)
     }
   }
 }
