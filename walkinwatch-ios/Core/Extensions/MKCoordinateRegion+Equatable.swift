@@ -7,7 +7,7 @@
 
 import MapKit
 
-extension MKCoordinateRegion: Equatable {
+extension MKCoordinateRegion: @retroactive Equatable {
   public static func == (lhs: MKCoordinateRegion, rhs: MKCoordinateRegion) -> Bool {
     return lhs.center.latitude == rhs.center.latitude &&
     lhs.center.longitude == rhs.center.longitude &&

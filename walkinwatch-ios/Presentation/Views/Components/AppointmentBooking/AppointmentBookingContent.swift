@@ -12,7 +12,7 @@ struct AppointmentBookingContent: View {
   @Binding var selectedTimeSlot: TimeSlot?
   @Binding var selectedDateIndex: Int
   @Binding var internalSelectedDate: Date
-  @Binding var showConfirmation: Bool
+  let onConfirm: (TimeSlot) -> Void
   @ObservedObject var viewModel: AppointmentBookingViewModel
   let timeSlots: [TimeSlot]
   let nextSevenDays: [Date]
@@ -40,8 +40,9 @@ struct AppointmentBookingContent: View {
         isEnabled: selectedTimeSlot != nil,
         isLoading: viewModel.isLoading,
         action: {
+          guard let slot = selectedTimeSlot else { return }
           onHaptic()
-          showConfirmation = true
+          onConfirm(slot)
         }
       )
       .padding()

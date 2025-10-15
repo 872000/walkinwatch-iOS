@@ -20,11 +20,12 @@ class AppointmentBookingViewModel: ObservableObject {
     
     Task {
       do {
-        let success = try await AppointmentService.shared.bookAppointment(
+        _ = try await AppointmentService.shared.bookAppointment(
           clinicId: clinicId,
           date: date,
           timeSlot: timeSlot
         )
+        NotificationCenter.default.post(name: .appointmentStatusUpdated, object: nil)
         self.shouldDismissSheet = true
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {

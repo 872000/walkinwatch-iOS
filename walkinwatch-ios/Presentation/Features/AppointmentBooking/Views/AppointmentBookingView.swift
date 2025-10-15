@@ -14,7 +14,7 @@ struct AppointmentBookingView: View {
   @State private var selectedTimeSlot: TimeSlot?
   @StateObject private var viewModel = AppointmentBookingViewModel()
   @State private var selectedDateIndex = 0
-  @State private var showConfirmation = false
+  @State private var confirmationTimeSlot: TimeSlot?
   @EnvironmentObject private var authViewModel: AuthViewModel
   @State private var showingAuth = false
   @State private var pendingAppointmentAction: (() -> Void)?
@@ -76,7 +76,9 @@ struct AppointmentBookingView: View {
           selectedTimeSlot: $selectedTimeSlot,
           selectedDateIndex: $selectedDateIndex,
           internalSelectedDate: $internalSelectedDate,
-          showConfirmation: $showConfirmation,
+          onConfirm: { slot in
+            confirmationTimeSlot = slot
+          },
           viewModel: viewModel,
           timeSlots: timeSlots,
           nextSevenDays: nextSevenDays,
@@ -95,21 +97,26 @@ struct AppointmentBookingView: View {
       }
       .navigationTitle("Book Appointment")
       .navigationBarTitleDisplayMode(.inline)
-      .sheet(isPresented: $showConfirmation) {
-        if let timeSlot = selectedTimeSlot {
-          BookingConfirmationSheet(
-            clinic: clinic,
-            date: selectedDate,
-            timeSlot: timeSlot,
-            viewModel: viewModel,
-            isPresented: $showConfirmation,
-            onBookingAttempt: handleAppointmentBooking
-          )
-        }
+      .sheet(item: $confirmationTimeSlot) { timeSlot in
+        BookingConfirmationSheet(
+          clinic: clinic,
+          date: selectedDate,
+          timeSlot: timeSlot,
+          viewModel: viewModel,
+          isPresented: Binding(
+            get: { confirmationTimeSlot != nil },
+            set: { newValue in
+              if !newValue {
+                confirmationTimeSlot = nil
+              }
+            }
+          ),
+          onBookingAttempt: handleAppointmentBooking
+        )
       }
       .onChange(of: viewModel.shouldDismissSheet) { shouldDismiss in
         if shouldDismiss {
-          showConfirmation = false
+          confirmationTimeSlot = nil
           viewModel.shouldDismissSheet = false
         }
       }

@@ -196,13 +196,15 @@ struct AppointmentsListView: View {
   
   private func sortedAppointments(_ appointments: [Appointment]) -> [Appointment] {
     let filtered = appointments.filter { statusFilter.contains($0.status) }
-    return filtered.sorted { first, second in
+    let isAscending = sortOrder == .ascending
+
+    return filtered.sorted(by: { first, second in
       switch sortOption {
       case .date:
-        return sortOrder == .ascending ? first.date < second.date : first.date > second.date
+        return isAscending ? first.startTime < second.startTime : first.startTime > second.startTime
       case .created:
-        return sortOrder == .ascending ? first.createdAt < second.createdAt : first.createdAt > second.createdAt
+        return isAscending ? first.createdAt < second.createdAt : first.createdAt > second.createdAt
       }
-    }
+    })
   }
 }
