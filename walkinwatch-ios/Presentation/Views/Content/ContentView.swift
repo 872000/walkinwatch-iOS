@@ -53,32 +53,55 @@ struct ContentView: View {
       GeometryReader { geometry in
         Color.clear.overlay {
           if isWebSocketConnected {
-            MapView(
-              region: $region,
-              selectedClinic: $selectedClinic,
-              clusteredAnnotations: clusteredAnnotations,
-              allClinics: viewModel.clinics,
-              onClinicSelected: centerMapOnClinic,
-              onClusterTapped: { coordinate in
-                withAnimation {
-                  region.span = MKCoordinateSpan(
-                    latitudeDelta: region.span.latitudeDelta * 0.5,
-                    longitudeDelta: region.span.longitudeDelta * 0.5
-                  )
-                  centerMap(on: coordinate)
+            ZStack {
+              MapView(
+                region: $region,
+                selectedClinic: $selectedClinic,
+                clusteredAnnotations: clusteredAnnotations,
+                allClinics: viewModel.clinics,
+                onClinicSelected: centerMapOnClinic,
+                onClusterTapped: { coordinate in
+                  withAnimation {
+                    region.span = MKCoordinateSpan(
+                      latitudeDelta: region.span.latitudeDelta * 0.5,
+                      longitudeDelta: region.span.longitudeDelta * 0.5
+                    )
+                    centerMap(on: coordinate)
+                  }
+                }
+              )
+              .onReceive(locationManager.$location) { location in
+                if let location = location, !isInitialSetupComplete {
+                  centerMap(on: location.coordinate)
+                  hasCenteredOnUserLocation = true
+                  WebSocketManager.shared.setInitialLocation(location.coordinate)
+                  isInitialSetupComplete = true
                 }
               }
-            )
-            .onReceive(locationManager.$location) { location in
-              if let location = location, !isInitialSetupComplete {
-                centerMap(on: location.coordinate)
-                hasCenteredOnUserLocation = true
-                WebSocketManager.shared.setInitialLocation(location.coordinate)
-                isInitialSetupComplete = true
+              .ignoresSafeArea()
+              .zIndex(0)
+              
+              if let emptyState = mapEmptyState(), !isSearchActive {
+                VStack {
+                  EmptyStateView(
+                    systemImageName: emptyState.icon,
+                    title: emptyState.title,
+                    message: emptyState.message,
+                    layout: .inline
+                  )
+                  .padding(.horizontal, 16)
+                  .padding(.top, 84)
+                  Spacer()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.bottom, showingPanel
+                         ? max(CGFloat(24), panelHeight + draggedOffset + 24)
+                         : 120)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+                .zIndex(1)
               }
             }
-            .ignoresSafeArea()
-            .zIndex(0)
             
             if !isSearchActive {
               VStack {
@@ -112,6 +135,7 @@ struct ContentView: View {
               showingFilters: $showingFilters,
               isSearchActive: $isSearchActive,
               clinics: viewModel.clinics,
+              searchQuery: searchText,
               onClinicSelected: centerMapOnClinic
             )
             .environmentObject(viewModel)
@@ -290,6 +314,35 @@ struct ContentView: View {
     } else {
       action()
     }
+  }
+  
+  private func mapEmptyState() -> (icon: String?, title: String, message: String?)? {
+    guard viewModel.filteredClinics.isEmpty else { return nil }
+    
+    let trimmedQuery = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    
+    if !trimmedQuery.isEmpty {
+      let truncatedQuery = trimmedQuery.count > 32 ? "\(trimmedQuery.prefix(32))..." : trimmedQuery
+      return (
+        icon: "magnifyingglass",
+        title: "No clinics match \"\(truncatedQuery)\"",
+        message: "Try a different name, adjust your filters, or zoom out to see more clinics."
+      )
+    }
+    
+    if !viewModel.clinics.isEmpty {
+      return (
+        icon: "line.horizontal.3.decrease.circle",
+        title: "No clinics match your filters yet",
+        message: "Relax your filters or zoom out on the map to explore more clinics nearby."
+      )
+    }
+    
+    return (
+      icon: "mappin.slash",
+      title: "Clinics are not available here yet",
+      message: "We’ll surface clinics once nearby locations share availability."
+    )
   }
 }
 

@@ -24,6 +24,7 @@ struct ResultsPanel: View {
   @EnvironmentObject var viewModel: ContentViewModel
   
   let clinics: [Clinic]
+  let searchQuery: String
   let onClinicSelected: (Clinic) -> Void
   
   private var filteredClinics: [Clinic] {
@@ -483,17 +484,21 @@ struct ResultsPanel: View {
   }
   
   private func ClinicListView() -> some View {
-    VStack {   
-      List(filteredClinics) { clinic in
-        ClinicRow(clinic: clinic)
-          .onTapGesture {
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-              onClinicSelected(clinic)
+    Group {
+      if filteredClinics.isEmpty {
+        emptyClinicsPlaceholder()
+      } else {
+        List(filteredClinics) { clinic in
+          ClinicRow(clinic: clinic)
+            .onTapGesture {
+              withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                onClinicSelected(clinic)
+              }
             }
-          }
-          .transition(.scale.combined(with: .opacity))
+            .transition(.scale.combined(with: .opacity))
+        }
+        .listStyle(PlainListStyle())
       }
-      .listStyle(PlainListStyle())
     }
   }
   
@@ -533,6 +538,62 @@ struct ResultsPanel: View {
 
 // MARK: - Components 
 // TODO: Move to separate file
+
+private extension ResultsPanel {
+  func panelEmptyState() -> (icon: String?, title: String, message: String?) {
+    let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    let filtersActive = selectedWaitTime != .all || selectedDistance != .all
+    
+    if !trimmedQuery.isEmpty {
+      let truncatedQuery = trimmedQuery.count > 32 ? "\(trimmedQuery.prefix(32))..." : trimmedQuery
+      return (
+        icon: "magnifyingglass",
+        title: "No clinics match \"\(truncatedQuery)\"",
+        message: "Try a different search term or clear filters to discover more clinics."
+      )
+    }
+    
+    if filtersActive {
+      return (
+        icon: "line.horizontal.3.decrease.circle",
+        title: "No clinics match your filters",
+        message: "Relax wait time or distance filters to surface nearby clinics."
+      )
+    }
+    
+    if viewModel.clinics.isEmpty {
+      return (
+        icon: "mappin.slash",
+        title: "Clinics will appear here soon",
+        message: "Clinics in your area will show as soon as locations share availability."
+      )
+    }
+    
+    return (
+      icon: "mappin.circle",
+      title: "No clinics to show right now",
+      message: "Zoom out or adjust filters to explore clinics nearby."
+    )
+  }
+  
+  func emptyClinicsPlaceholder() -> some View {
+    let emptyState = panelEmptyState()
+    
+    return VStack(spacing: 12) {
+      EmptyStateView(
+        systemImageName: emptyState.icon,
+        title: emptyState.title,
+        message: emptyState.message,
+        backgroundStyle: .none
+      )
+      .padding(.horizontal, 16)
+      .padding(.top, 12)
+      
+      Spacer(minLength: 0)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
 
 struct FilterChip: View {
   let title: String
