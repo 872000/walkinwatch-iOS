@@ -14,6 +14,8 @@ class WebSocketManager: WebSocketClientDelegate {
   var clinicsUpdateHandler: (([Clinic]) -> Void)?
   var currentLocation: CLLocationCoordinate2D?
   var connectionStateHandler: ((Bool) -> Void)?
+  private let fallbackCoordinate = CLLocationCoordinate2D(latitude: 43.4689, longitude: -79.6987)
+  private var hasRequestedInitialClinics = false
   
   private init() {
     do {
@@ -31,12 +33,25 @@ class WebSocketManager: WebSocketClientDelegate {
   
   func setInitialLocation(_ location: CLLocationCoordinate2D) {
     currentLocation = location
-    requestClinicsIfReady()
+    if webSocket?.isConnected == true {
+      requestClinics(location)
+      hasRequestedInitialClinics = true
+    } else {
+      requestClinicsIfReady()
+    }
   }
   
   private func requestClinicsIfReady() {
     if let location = currentLocation, webSocket?.isConnected == true {
       requestClinics(location)
+      hasRequestedInitialClinics = true
+      return
+    }
+    
+    if webSocket?.isConnected == true && !hasRequestedInitialClinics {
+      NSLog("🔍 Requesting clinics using fallback coordinate \(fallbackCoordinate)")
+      requestClinics(fallbackCoordinate)
+      hasRequestedInitialClinics = true
     }
   }
   
@@ -65,6 +80,7 @@ class WebSocketManager: WebSocketClientDelegate {
       NSLog("WebSocket disconnected")
     }
     connectionStateHandler?(false)
+    hasRequestedInitialClinics = false
   }
   
   func webSocketDidReceiveMessage(_ message: String) {
