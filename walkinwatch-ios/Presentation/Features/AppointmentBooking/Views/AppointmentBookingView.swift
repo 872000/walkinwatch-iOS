@@ -158,6 +158,11 @@ struct AppointmentBookingView: View {
           onBookingAttempt: handleAppointmentBooking
         )
       }
+      .sheet(item: $viewModel.bookingSuccess) { success in
+        BookingSuccessView(details: success) {
+          viewModel.acknowledgeSuccess()
+        }
+      }
       .onChange(of: viewModel.shouldDismissSheet) { shouldDismiss in
         if shouldDismiss {
           confirmationTimeSlot = nil
