@@ -15,15 +15,14 @@ class AppointmentBookingViewModel: ObservableObject {
   @Published var shouldDismissSheet = false
   @Published var shouldDismissBookingView = false
   
-  func bookAppointment(clinicId: String, date: Date, timeSlot: String) {
+  func bookAppointment(clinicId: String, slot: TimeSlot) {
     isLoading = true
     
     Task {
       do {
         _ = try await AppointmentService.shared.bookAppointment(
           clinicId: clinicId,
-          date: date,
-          timeSlot: timeSlot
+          startTime: slot.startDate
         )
         NotificationCenter.default.post(name: .appointmentStatusUpdated, object: nil)
         self.shouldDismissSheet = true

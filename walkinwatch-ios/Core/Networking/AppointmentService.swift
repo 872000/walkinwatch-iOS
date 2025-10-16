@@ -36,7 +36,7 @@ class AppointmentService {
     return trimmed
   }
   
-  func bookAppointment(clinicId: String, date: Date, timeSlot: String) async throws -> Bool {
+  func bookAppointment(clinicId: String, startTime: Date) async throws -> Bool {
     guard let url = URL(string: "\(baseURL)/appointments") else {
       throw AppointmentError.invalidURL
     }
@@ -46,43 +46,12 @@ class AppointmentService {
     }
 
     let clinicIdentifier = resolveClinicId(clinicId)
-    let calendar = Calendar(identifier: .gregorian)
-    var dateComponents = calendar.dateComponents([.year, .month, .day], from: date)
-
-    let trimmedTime = timeSlot.trimmingCharacters(in: .whitespacesAndNewlines)
-    let timeFormatter = DateFormatter()
-    timeFormatter.locale = Locale(identifier: "en_US_POSIX")
-    timeFormatter.calendar = calendar
-    timeFormatter.timeZone = TimeZone.current
-
-    timeFormatter.dateFormat = "HH:mm"
-    var parsedTime = timeFormatter.date(from: trimmedTime)
-
-    if parsedTime == nil {
-      timeFormatter.dateFormat = "h:mm a"
-      parsedTime = timeFormatter.date(from: trimmedTime)
-    }
-
-    guard
-      let timeDate = parsedTime,
-      let hour = calendar.dateComponents([.hour], from: timeDate).hour,
-      let minute = calendar.dateComponents([.minute], from: timeDate).minute
-    else {
-      throw AppointmentError.bookingFailed("Invalid time slot format")
-    }
-
-    dateComponents.hour = hour
-    dateComponents.minute = minute
-
-    guard let startDate = calendar.date(from: dateComponents) else {
-      throw AppointmentError.bookingFailed("Unable to compute start time")
-    }
 
     let isoFormatter = ISO8601DateFormatter()
     isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     let body: [String: Any] = [
       "clinicId": clinicIdentifier,
-      "startTime": isoFormatter.string(from: startDate)
+      "startTime": isoFormatter.string(from: startTime)
     ]
     
     var request = URLRequest(url: url)

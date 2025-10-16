@@ -131,6 +131,7 @@ class WebSocketManager: WebSocketClientDelegate {
                 let name = clinicData["name"] as? String,
                 let waitTime = clinicData["waitTime"] as? String,
                 let distance = clinicData["distance"] as? String,
+                let timezone = clinicData["timezone"] as? String,
                 let coordinate = clinicData["coordinate"] as? [String: Any],
                 let lat = coordinate["latitude"] as? Double,
                 let lon = coordinate["longitude"] as? Double else {
@@ -141,6 +142,7 @@ class WebSocketManager: WebSocketClientDelegate {
             name: name,
             waitTime: waitTime,
             distance: distance,
+            timezone: timezone,
             coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon),
             rating: clinicData["rating"] as? Double ?? 0.0,
             numberOfRatings: clinicData["numberOfRatings"] as? Int ?? 0,

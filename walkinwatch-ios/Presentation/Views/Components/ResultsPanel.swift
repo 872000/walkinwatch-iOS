@@ -9,6 +9,8 @@ import SwiftUI
 import MapKit
 
 struct ResultsPanel: View {
+  private static let scrollHintDefaultsKey = "ResultsPanelScrollHintDismissed"
+  
   @Binding var height: CGFloat
   @Binding var showingPanel: Bool
   @Binding var draggedOffset: CGFloat
@@ -20,6 +22,8 @@ struct ResultsPanel: View {
   @State private var selectedDistance: DistanceFilter = .all
   @State private var selectedSort: SortOption = .waitTime
   @State private var showBookingView = false
+  @State private var showScrollHint = false
+  @State private var hasSeenScrollHint = UserDefaults.standard.bool(forKey: ResultsPanel.scrollHintDefaultsKey)
   
   @EnvironmentObject var viewModel: ContentViewModel
   
@@ -46,6 +50,12 @@ struct ResultsPanel: View {
           selectedClinic = nil
         }
       }
+    }
+    .onAppear {
+      evaluateScrollHintVisibility()
+    }
+    .onChange(of: viewModel.filteredClinics) { _ in
+      evaluateScrollHintVisibility()
     }
   }
   
@@ -488,16 +498,28 @@ struct ResultsPanel: View {
       if filteredClinics.isEmpty {
         emptyClinicsPlaceholder()
       } else {
-        List(filteredClinics) { clinic in
-          ClinicRow(clinic: clinic)
-            .onTapGesture {
-              withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                onClinicSelected(clinic)
+        ZStack(alignment: .bottom) {
+          List(filteredClinics) { clinic in
+            ClinicRow(clinic: clinic)
+              .onTapGesture {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                  onClinicSelected(clinic)
+                }
+                hideScrollHint()
               }
-            }
-            .transition(.scale.combined(with: .opacity))
+              .transition(.scale.combined(with: .opacity))
+          }
+          .listStyle(PlainListStyle())
+          
+          if filteredClinics.count > 1 && showScrollHint {
+            ScrollHintOverlay()
+              .padding(.horizontal, 32)
+              .padding(.bottom, 24)
+              .allowsHitTesting(false)
+              .transition(.opacity)
+              .zIndex(1)
+          }
         }
-        .listStyle(PlainListStyle())
       }
     }
   }
@@ -506,6 +528,7 @@ struct ResultsPanel: View {
     DragGesture()
       .onChanged { value in
         guard !isSearchActive else { return }
+        hideScrollHint()
         
         withAnimation(.interactiveSpring()) {
           let translation = value.translation.height
@@ -540,6 +563,35 @@ struct ResultsPanel: View {
 // TODO: Move to separate file
 
 private extension ResultsPanel {
+  func hideScrollHint() {
+    if !hasSeenScrollHint {
+      hasSeenScrollHint = true
+      UserDefaults.standard.set(true, forKey: ResultsPanel.scrollHintDefaultsKey)
+    }
+    if showScrollHint {
+      withAnimation(.easeOut(duration: 0.25)) {
+        showScrollHint = false
+      }
+    }
+  }
+
+  func evaluateScrollHintVisibility() {
+    let dismissed = UserDefaults.standard.bool(forKey: ResultsPanel.scrollHintDefaultsKey)
+    hasSeenScrollHint = dismissed
+
+    if filteredClinics.count > 1 {
+      if !dismissed && !showScrollHint {
+        hasSeenScrollHint = true
+        UserDefaults.standard.set(true, forKey: ResultsPanel.scrollHintDefaultsKey)
+        withAnimation(.easeInOut(duration: 0.25)) {
+          showScrollHint = true
+        }
+      }
+    } else {
+      showScrollHint = false
+    }
+  }
+
   func panelEmptyState() -> (icon: String?, title: String, message: String?) {
     let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     let filtersActive = selectedWaitTime != .all || selectedDistance != .all
@@ -609,6 +661,45 @@ struct FilterChip: View {
         .background(isSelected ? Color.teal : Color.gray.opacity(0.1))
         .foregroundColor(isSelected ? .white : .primary)
         .cornerRadius(20)
+    }
+  }
+}
+
+private struct ScrollHintOverlay: View {
+  @State private var animate = false
+  
+  var body: some View {
+    VStack(spacing: 8) {
+      Image(systemName: "chevron.compact.down")
+        .font(.system(size: 30, weight: .medium))
+        .foregroundColor(.secondary)
+        .offset(y: animate ? 6 : 0)
+        .animation(
+          Animation.easeInOut(duration: 1.1)
+            .repeatForever(autoreverses: true),
+          value: animate
+        )
+      
+      Text("Swipe up to explore more clinics")
+        .font(.caption)
+        .fontWeight(.semibold)
+        .foregroundColor(.secondary)
+    }
+    .frame(maxWidth: .infinity)
+    .padding(.vertical, 18)
+    .background(
+      LinearGradient(
+        gradient: Gradient(colors: [
+          Color.white.opacity(0),
+          Color.white.opacity(0.95)
+        ]),
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    )
+    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .onAppear {
+      animate = true
     }
   }
 }

@@ -18,16 +18,22 @@ struct AppointmentBookingView: View {
   @EnvironmentObject private var authViewModel: AuthViewModel
   @State private var showingAuth = false
   @State private var pendingAppointmentAction: (() -> Void)?
-  
+
   @State private var internalSelectedDate: Date = {
     let calendar = Calendar.current
     let now = Date()
     return calendar.date(from: calendar.dateComponents([.year, .month, .day], from: now)) ?? now
   }()
+
+  private var clinicTimeZone: TimeZone {
+    TimeZone(identifier: clinic.timezone) ?? .current
+  }
+
   var selectedDate: Date {
     get { internalSelectedDate }
     set {
-      let calendar = Calendar.current
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.timeZone = clinicTimeZone
       if let dateWithoutTime = calendar.date(from: calendar.dateComponents([.year, .month, .day], from: newValue)) {
         internalSelectedDate = dateWithoutTime
       }
@@ -38,34 +44,49 @@ struct AppointmentBookingView: View {
     Binding(
       get: { self.internalSelectedDate },
       set: { newValue in
-        let calendar = Calendar.current
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = clinicTimeZone
         if let dateWithoutTime = calendar.date(from: calendar.dateComponents([.year, .month, .day], from: newValue)) {
           self.internalSelectedDate = dateWithoutTime
         }
       }
     )
   }
-  
-  private var timeSlots: [TimeSlot] {
-    let calendar = Calendar.current
-    let selectedDateComponents = calendar.dateComponents([.year, .month, .day], from: selectedDate)
-    
-    return clinic.availableTimeSlots?.compactMap { availableSlot -> TimeSlot? in
-      guard availableSlot.isAvailable != false else { return nil }
 
-      let slotDateComponents = calendar.dateComponents([.year, .month, .day], from: availableSlot.date)
-      
-      guard selectedDateComponents == slotDateComponents else { return nil }
-      
+  private var timeSlots: [TimeSlot] {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = clinicTimeZone
+    let selectedDateComponents = calendar.dateComponents([.year, .month, .day], from: selectedDate)
+
+    let formatter = DateFormatter()
+    formatter.calendar = calendar
+    formatter.timeZone = clinicTimeZone
+    formatter.dateStyle = .none
+    formatter.timeStyle = .short
+
+    let slots = clinic.availableTimeSlots?.compactMap { availableSlot -> TimeSlot? in
+      guard availableSlot.isAvailable else { return nil }
+
+      let slotComponents = calendar.dateComponents([.year, .month, .day], from: availableSlot.date)
+      guard selectedDateComponents == slotComponents else { return nil }
+
       return TimeSlot(
-        time: availableSlot.time,
-        isAvailable: availableSlot.isAvailable
+        startDate: availableSlot.date,
+        displayTime: formatter.string(from: availableSlot.date),
+        isAvailable: true
       )
     } ?? []
+
+    return slots.sorted { $0.startDate < $1.startDate }
   }
-  
+
   private var nextSevenDays: [Date] {
-    (0...6).map { Calendar.current.date(byAdding: .day, value: $0, to: Date()) ?? Date() }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = clinicTimeZone
+    let startOfToday = calendar.startOfDay(for: Date())
+    return (0...6).compactMap { offset in
+      calendar.date(byAdding: .day, value: offset, to: startOfToday)
+    }
   }
   
   private let primaryColor = Color.teal
@@ -140,7 +161,7 @@ struct AppointmentBookingView: View {
       }
       .onChange(of: timeSlots) { slots in
         if let selected = selectedTimeSlot,
-           !slots.contains(where: { $0.time == selected.time }) {
+           !slots.contains(where: { $0.id == selected.id }) {
           selectedTimeSlot = nil
         }
       }
@@ -150,6 +171,14 @@ struct AppointmentBookingView: View {
             dismiss()
           }
           .foregroundColor(primaryColor)
+        }
+      }
+      .onAppear {
+        if selectedDateIndex >= nextSevenDays.count {
+          selectedDateIndex = 0
+        }
+        if !nextSevenDays.isEmpty {
+          internalSelectedDate = nextSevenDays[selectedDateIndex]
         }
       }
     }

@@ -19,7 +19,7 @@ struct TimeSlotButton: View {
         action()
       }
     }) {
-      Text(slot.time)
+      Text(slot.displayTime)
         .font(.system(.body, design: .rounded))
         .fontWeight(isSelected ? .bold : .medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

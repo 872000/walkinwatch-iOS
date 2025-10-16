@@ -24,9 +24,9 @@ struct AppointmentBookingContent: View {
         selectedDateIndex: $selectedDateIndex,
         internalSelectedDate: $internalSelectedDate,
         nextSevenDays: nextSevenDays,
-        timeSlots: timeSlots,
         onHaptic: onHaptic,
-        clinic: clinic
+        clinic: clinic,
+        clinicTimezoneIdentifier: clinic.timezone
       )
       
       TimeSlotSelectionView(

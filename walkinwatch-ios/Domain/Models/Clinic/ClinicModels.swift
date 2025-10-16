@@ -12,6 +12,7 @@ struct Clinic: Identifiable, Equatable {
   let name: String
   let waitTime: String
   let distance: String
+  let timezone: String
   let coordinate: CLLocationCoordinate2D
   let rating: Double
   let numberOfRatings: Int
@@ -27,6 +28,7 @@ struct Clinic: Identifiable, Equatable {
           lhs.name == rhs.name,
           lhs.waitTime == rhs.waitTime,
           lhs.distance == rhs.distance,
+          lhs.timezone == rhs.timezone,
           lhs.coordinate.latitude == rhs.coordinate.latitude,
           lhs.coordinate.longitude == rhs.coordinate.longitude,
           lhs.rating == rhs.rating,
