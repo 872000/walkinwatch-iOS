@@ -36,7 +36,9 @@ class AppointmentsViewModel: ObservableObject {
   func forceRefresh() async {
     isLoading = true
     do {
-      self.appointments = try await AppointmentService.shared.fetchAppointments()
+      self.appointments = try await AppointmentService.shared.fetchAppointments(
+        clinicId: Config.REST.allClinicsToken
+      )
     } catch {
       self.error = error.localizedDescription
     }

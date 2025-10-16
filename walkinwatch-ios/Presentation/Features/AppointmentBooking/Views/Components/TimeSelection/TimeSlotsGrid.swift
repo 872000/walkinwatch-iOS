@@ -21,7 +21,7 @@ struct TimeSlotsGrid: View {
       ForEach(timeSlots) { slot in
         TimeSlotButton(
           slot: slot,
-          isSelected: selectedTimeSlot?.time == slot.time,
+          isSelected: selectedTimeSlot?.id == slot.id,
           action: {
             withAnimation(.spring()) {
               selectedTimeSlot = slot

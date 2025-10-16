@@ -9,6 +9,8 @@ import SwiftUI
 import MapKit
 
 struct ResultsPanel: View {
+  private static let scrollHintDefaultsKey = "ResultsPanelScrollHintDismissed"
+  
   @Binding var height: CGFloat
   @Binding var showingPanel: Bool
   @Binding var draggedOffset: CGFloat
@@ -20,10 +22,13 @@ struct ResultsPanel: View {
   @State private var selectedDistance: DistanceFilter = .all
   @State private var selectedSort: SortOption = .waitTime
   @State private var showBookingView = false
+  @State private var showScrollHint = false
+  @State private var hasSeenScrollHint = UserDefaults.standard.bool(forKey: ResultsPanel.scrollHintDefaultsKey)
   
   @EnvironmentObject var viewModel: ContentViewModel
   
   let clinics: [Clinic]
+  let searchQuery: String
   let onClinicSelected: (Clinic) -> Void
   
   private var filteredClinics: [Clinic] {
@@ -45,6 +50,12 @@ struct ResultsPanel: View {
           selectedClinic = nil
         }
       }
+    }
+    .onAppear {
+      evaluateScrollHintVisibility()
+    }
+    .onChange(of: viewModel.filteredClinics) { _ in
+      evaluateScrollHintVisibility()
     }
   }
   
@@ -483,17 +494,33 @@ struct ResultsPanel: View {
   }
   
   private func ClinicListView() -> some View {
-    VStack {   
-      List(filteredClinics) { clinic in
-        ClinicRow(clinic: clinic)
-          .onTapGesture {
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-              onClinicSelected(clinic)
-            }
+    Group {
+      if filteredClinics.isEmpty {
+        emptyClinicsPlaceholder()
+      } else {
+        ZStack(alignment: .bottom) {
+          List(filteredClinics) { clinic in
+            ClinicRow(clinic: clinic)
+              .onTapGesture {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                  onClinicSelected(clinic)
+                }
+                hideScrollHint()
+              }
+              .transition(.scale.combined(with: .opacity))
           }
-          .transition(.scale.combined(with: .opacity))
+          .listStyle(PlainListStyle())
+          
+          if filteredClinics.count > 1 && showScrollHint {
+            ScrollHintOverlay()
+              .padding(.horizontal, 32)
+              .padding(.bottom, 24)
+              .allowsHitTesting(false)
+              .transition(.opacity)
+              .zIndex(1)
+          }
+        }
       }
-      .listStyle(PlainListStyle())
     }
   }
   
@@ -501,6 +528,7 @@ struct ResultsPanel: View {
     DragGesture()
       .onChanged { value in
         guard !isSearchActive else { return }
+        hideScrollHint()
         
         withAnimation(.interactiveSpring()) {
           let translation = value.translation.height
@@ -534,6 +562,91 @@ struct ResultsPanel: View {
 // MARK: - Components 
 // TODO: Move to separate file
 
+private extension ResultsPanel {
+  func hideScrollHint() {
+    if !hasSeenScrollHint {
+      hasSeenScrollHint = true
+      UserDefaults.standard.set(true, forKey: ResultsPanel.scrollHintDefaultsKey)
+    }
+    if showScrollHint {
+      withAnimation(.easeOut(duration: 0.25)) {
+        showScrollHint = false
+      }
+    }
+  }
+
+  func evaluateScrollHintVisibility() {
+    let dismissed = UserDefaults.standard.bool(forKey: ResultsPanel.scrollHintDefaultsKey)
+    hasSeenScrollHint = dismissed
+
+    if filteredClinics.count > 1 {
+      if !dismissed && !showScrollHint {
+        hasSeenScrollHint = true
+        UserDefaults.standard.set(true, forKey: ResultsPanel.scrollHintDefaultsKey)
+        withAnimation(.easeInOut(duration: 0.25)) {
+          showScrollHint = true
+        }
+      }
+    } else {
+      showScrollHint = false
+    }
+  }
+
+  func panelEmptyState() -> (icon: String?, title: String, message: String?) {
+    let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    let filtersActive = selectedWaitTime != .all || selectedDistance != .all
+    
+    if !trimmedQuery.isEmpty {
+      let truncatedQuery = trimmedQuery.count > 32 ? "\(trimmedQuery.prefix(32))..." : trimmedQuery
+      return (
+        icon: "magnifyingglass",
+        title: "No clinics match \"\(truncatedQuery)\"",
+        message: "Try a different search term or clear filters to discover more clinics."
+      )
+    }
+    
+    if filtersActive {
+      return (
+        icon: "line.horizontal.3.decrease.circle",
+        title: "No clinics match your filters",
+        message: "Relax wait time or distance filters to surface nearby clinics."
+      )
+    }
+    
+    if viewModel.clinics.isEmpty {
+      return (
+        icon: "mappin.slash",
+        title: "Clinics will appear here soon",
+        message: "Clinics in your area will show as soon as locations share availability."
+      )
+    }
+    
+    return (
+      icon: "mappin.circle",
+      title: "No clinics to show right now",
+      message: "Zoom out or adjust filters to explore clinics nearby."
+    )
+  }
+  
+  func emptyClinicsPlaceholder() -> some View {
+    let emptyState = panelEmptyState()
+    
+    return VStack(spacing: 12) {
+      EmptyStateView(
+        systemImageName: emptyState.icon,
+        title: emptyState.title,
+        message: emptyState.message,
+        backgroundStyle: .none
+      )
+      .padding(.horizontal, 16)
+      .padding(.top, 12)
+      
+      Spacer(minLength: 0)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
+
 struct FilterChip: View {
   let title: String
   let isSelected: Bool
@@ -548,6 +661,45 @@ struct FilterChip: View {
         .background(isSelected ? Color.teal : Color.gray.opacity(0.1))
         .foregroundColor(isSelected ? .white : .primary)
         .cornerRadius(20)
+    }
+  }
+}
+
+private struct ScrollHintOverlay: View {
+  @State private var animate = false
+  
+  var body: some View {
+    VStack(spacing: 8) {
+      Image(systemName: "chevron.compact.down")
+        .font(.system(size: 30, weight: .medium))
+        .foregroundColor(.secondary)
+        .offset(y: animate ? 6 : 0)
+        .animation(
+          Animation.easeInOut(duration: 1.1)
+            .repeatForever(autoreverses: true),
+          value: animate
+        )
+      
+      Text("Swipe up to explore more clinics")
+        .font(.caption)
+        .fontWeight(.semibold)
+        .foregroundColor(.secondary)
+    }
+    .frame(maxWidth: .infinity)
+    .padding(.vertical, 18)
+    .background(
+      LinearGradient(
+        gradient: Gradient(colors: [
+          Color.white.opacity(0),
+          Color.white.opacity(0.95)
+        ]),
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    )
+    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .onAppear {
+      animate = true
     }
   }
 }
