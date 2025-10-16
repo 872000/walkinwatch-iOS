@@ -22,6 +22,7 @@ struct Clinic: Identifiable, Equatable {
   let services: [String]
   let phoneNumber: String
   let availableTimeSlots: [AvailableTimeSlot]?
+  let bookingHorizonDays: Int?
   
   static func == (lhs: Clinic, rhs: Clinic) -> Bool {
     guard lhs.id == rhs.id,
@@ -37,7 +38,8 @@ struct Clinic: Identifiable, Equatable {
           lhs.address == rhs.address,
           lhs.isOpen == rhs.isOpen,
           lhs.services == rhs.services,
-          lhs.phoneNumber == rhs.phoneNumber else {
+          lhs.phoneNumber == rhs.phoneNumber,
+          lhs.bookingHorizonDays == rhs.bookingHorizonDays else {
       return false
     }
 
