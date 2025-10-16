@@ -61,6 +61,7 @@ struct BookingConfirmationContent: View {
         BookingConfirmButton(
           viewModel: viewModel,
           clinic: clinic,
+          date: date,
           timeSlot: timeSlot,
           isPresented: $isPresented,
           onBookingAttempt: onBookingAttempt
@@ -74,6 +75,7 @@ struct BookingConfirmationContent: View {
 struct BookingConfirmButton: View {
   @ObservedObject var viewModel: AppointmentBookingViewModel
   let clinic: Clinic
+  let date: Date
   let timeSlot: TimeSlot
   @Binding var isPresented: Bool
   let onBookingAttempt: ((@escaping () -> Void) -> Void)?
@@ -104,8 +106,9 @@ struct BookingConfirmButton: View {
   private func handleBooking() {
     let bookingAction = {
       viewModel.bookAppointment(
-        clinicId: clinic.id,
-        slot: timeSlot
+        clinic: clinic,
+        slot: timeSlot,
+        date: date
       )
     }
     
