@@ -33,5 +33,6 @@ enum Config {
   enum Appointments {
     static let defaultBookingHorizonDays = 30
     static let quickSelectDays = 7
+    static let defaultDurationMinutes = 30
   }
 }

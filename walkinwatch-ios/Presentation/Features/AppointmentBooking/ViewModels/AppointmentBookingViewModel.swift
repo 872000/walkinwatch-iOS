@@ -15,6 +15,9 @@ struct BookingSuccessDetails: Identifiable, Equatable {
   let dateText: String
   let timeText: String
   let timezoneLabel: String
+  let startDate: Date
+  let endDate: Date
+  let timezoneIdentifier: String
 }
 
 @MainActor
@@ -37,7 +40,11 @@ class AppointmentBookingViewModel: ObservableObject {
         NotificationCenter.default.post(name: .appointmentStatusUpdated, object: nil)
         shouldDismissSheet = true
         toast = nil
-        bookingSuccess = makeSuccessDetails(for: clinic, slot: slot, appointmentDate: date)
+        bookingSuccess = BookingSuccessDetailsFactory.makeDetails(
+          for: clinic,
+          slot: slot,
+          appointmentDate: date
+        )
       } catch AppointmentError.authenticationRequired {
         shouldDismissSheet = true
         toast = Toast(message: "Please sign in to book an appointment", type: .error)
@@ -57,16 +64,27 @@ class AppointmentBookingViewModel: ObservableObject {
     shouldDismissBookingView = true
   }
 
-  private func makeSuccessDetails(for clinic: Clinic, slot: TimeSlot, appointmentDate: Date) -> BookingSuccessDetails {
+}
+
+enum BookingSuccessDetailsFactory {
+  static func makeDetails(for clinic: Clinic, slot: TimeSlot, appointmentDate: Date) -> BookingSuccessDetails {
     let timeZone = TimeZone(identifier: clinic.timezone) ?? .current
+
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+
+    let endDate = calendar.date(byAdding: .minute, value: Config.Appointments.defaultDurationMinutes, to: slot.startDate)
+      ?? slot.startDate.addingTimeInterval(Double(Config.Appointments.defaultDurationMinutes) * 60)
 
     let dateFormatter = DateFormatter()
     dateFormatter.timeZone = timeZone
+    dateFormatter.locale = .current
     dateFormatter.dateStyle = .full
     dateFormatter.timeStyle = .none
 
     let timeFormatter = DateFormatter()
     timeFormatter.timeZone = timeZone
+    timeFormatter.locale = .current
     timeFormatter.dateStyle = .none
     timeFormatter.timeStyle = .short
 
@@ -82,7 +100,10 @@ class AppointmentBookingViewModel: ObservableObject {
       clinicAddress: clinic.address,
       dateText: formattedDate,
       timeText: formattedTime,
-      timezoneLabel: timezoneLabel
+      timezoneLabel: timezoneLabel,
+      startDate: slot.startDate,
+      endDate: endDate,
+      timezoneIdentifier: timeZone.identifier
     )
   }
 }
