@@ -16,6 +16,7 @@ class WebSocketManager: WebSocketClientDelegate {
   var connectionStateHandler: ((Bool) -> Void)?
   private let fallbackCoordinate = CLLocationCoordinate2D(latitude: 43.4689, longitude: -79.6987)
   private var hasRequestedInitialClinics = false
+  private var appointmentStatusObserver: NSObjectProtocol?
   
   private init() {
     do {
@@ -28,6 +29,20 @@ class WebSocketManager: WebSocketClientDelegate {
       webSocket?.delegate = self
     } catch {
       NSLog("❌ Failed to initialize WebSocket: \(error)")
+    }
+
+    appointmentStatusObserver = NotificationCenter.default.addObserver(
+      forName: .appointmentStatusUpdated,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      self?.refreshClinics()
+    }
+  }
+
+  deinit {
+    if let observer = appointmentStatusObserver {
+      NotificationCenter.default.removeObserver(observer)
     }
   }
   
@@ -63,6 +78,17 @@ class WebSocketManager: WebSocketClientDelegate {
       "radius": 5000
     ]
     send(event: "clinics_get", data: data)
+  }
+
+  func refreshClinics() {
+    guard webSocket?.isConnected == true else {
+      return
+    }
+
+    let coordinate = currentLocation ?? fallbackCoordinate
+    NSLog("🔄 Refreshing clinics at \(coordinate)")
+    requestClinics(coordinate)
+    hasRequestedInitialClinics = true
   }
   
   // MARK: - WebSocketClientDelegate

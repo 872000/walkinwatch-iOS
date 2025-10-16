@@ -15,6 +15,7 @@ enum Config {
     }
 
     static let defaultClinicId = "default-clinic"
+    static let allClinicsToken = "all"
   }
   
   enum WebSocket {

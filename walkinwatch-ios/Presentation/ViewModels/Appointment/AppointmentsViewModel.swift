@@ -37,7 +37,7 @@ class AppointmentsViewModel: ObservableObject {
     isLoading = true
     do {
       self.appointments = try await AppointmentService.shared.fetchAppointments(
-        clinicId: Config.REST.defaultClinicId
+        clinicId: Config.REST.allClinicsToken
       )
     } catch {
       self.error = error.localizedDescription

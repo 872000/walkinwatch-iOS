@@ -51,6 +51,8 @@ struct AppointmentBookingView: View {
     let selectedDateComponents = calendar.dateComponents([.year, .month, .day], from: selectedDate)
     
     return clinic.availableTimeSlots?.compactMap { availableSlot -> TimeSlot? in
+      guard availableSlot.isAvailable != false else { return nil }
+
       let slotDateComponents = calendar.dateComponents([.year, .month, .day], from: availableSlot.date)
       
       guard selectedDateComponents == slotDateComponents else { return nil }
@@ -135,6 +137,12 @@ struct AppointmentBookingView: View {
           }
         }
         .environmentObject(authViewModel)
+      }
+      .onChange(of: timeSlots) { slots in
+        if let selected = selectedTimeSlot,
+           !slots.contains(where: { $0.time == selected.time }) {
+          selectedTimeSlot = nil
+        }
       }
       .toolbar {
         ToolbarItem(placement: .navigationBarLeading) {

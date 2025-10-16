@@ -23,26 +23,49 @@ struct Clinic: Identifiable, Equatable {
   let availableTimeSlots: [AvailableTimeSlot]?
   
   static func == (lhs: Clinic, rhs: Clinic) -> Bool {
-    return lhs.id == rhs.id &&
-    lhs.name == rhs.name &&
-    lhs.waitTime == rhs.waitTime &&
-    lhs.distance == rhs.distance &&
-    lhs.coordinate.latitude == rhs.coordinate.latitude &&
-    lhs.coordinate.longitude == rhs.coordinate.longitude
+    guard lhs.id == rhs.id,
+          lhs.name == rhs.name,
+          lhs.waitTime == rhs.waitTime,
+          lhs.distance == rhs.distance,
+          lhs.coordinate.latitude == rhs.coordinate.latitude,
+          lhs.coordinate.longitude == rhs.coordinate.longitude,
+          lhs.rating == rhs.rating,
+          lhs.numberOfRatings == rhs.numberOfRatings,
+          lhs.imageURL == rhs.imageURL,
+          lhs.address == rhs.address,
+          lhs.isOpen == rhs.isOpen,
+          lhs.services == rhs.services,
+          lhs.phoneNumber == rhs.phoneNumber else {
+      return false
+    }
+
+    switch (lhs.availableTimeSlots, rhs.availableTimeSlots) {
+    case (nil, nil):
+      return true
+    case let (leftSlots?, rightSlots?):
+      return leftSlots == rightSlots
+    default:
+      return false
+    }
   }
 }
 
-struct AvailableTimeSlot: Codable, Identifiable {
-    let id: UUID
-    let date: Date
-    let time: String
-    let isAvailable: Bool
-    
-    init(date: Date, time: String, isAvailable: Bool = true) {
-        self.id = UUID()
-        self.date = date
-        self.time = time
-        self.isAvailable = isAvailable
-    }
+struct AvailableTimeSlot: Codable, Identifiable, Equatable {
+  let id: UUID
+  let date: Date
+  let time: String
+  let isAvailable: Bool
+  
+  init(date: Date, time: String, isAvailable: Bool = true) {
+    self.id = UUID()
+    self.date = date
+    self.time = time
+    self.isAvailable = isAvailable
+  }
+  
+  static func == (lhs: AvailableTimeSlot, rhs: AvailableTimeSlot) -> Bool {
+    lhs.date == rhs.date &&
+    lhs.time == rhs.time &&
+    lhs.isAvailable == rhs.isAvailable
+  }
 }
-

@@ -216,6 +216,12 @@ struct ContentView: View {
     .onChange(of: viewModel.filteredClinics) { newClinics in
       clusteredAnnotations = viewModel.clusterAnnotations(clinics: newClinics)
     }
+    .onChange(of: viewModel.clinics) { clinics in
+      guard let current = selectedClinic else { return }
+      if let updated = clinics.first(where: { $0.id == current.id }) {
+        selectedClinic = updated
+      }
+    }
     .onChange(of: region.span.latitudeDelta) { newSpan in
       viewModel.currentZoomLevel = newSpan
       updateClustersWithDebounce()
