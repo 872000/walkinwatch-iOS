@@ -137,6 +137,7 @@ class WebSocketManager: WebSocketClientDelegate {
                 let lon = coordinate["longitude"] as? Double else {
             return nil
           }
+          let bookingHorizon = clinicData["bookingHorizonDays"] as? NSNumber
           return Clinic(
             id: id,
             name: name,
@@ -151,7 +152,8 @@ class WebSocketManager: WebSocketClientDelegate {
             isOpen: clinicData["isOpen"] as? Bool ?? true,
             services: clinicData["services"] as? [String] ?? [],
             phoneNumber: clinicData["phoneNumber"] as? String ?? "Phone not available",
-            availableTimeSlots: parseTimeSlots(clinicData["availableTimeSlots"] as? [[String: Any]])
+            availableTimeSlots: parseTimeSlots(clinicData["availableTimeSlots"] as? [[String: Any]]),
+            bookingHorizonDays: bookingHorizon?.intValue
           )
         }
         DispatchQueue.main.async {

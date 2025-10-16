@@ -29,4 +29,9 @@ enum Config {
     static let path = "/ws"
 #endif
   }
+  
+  enum Appointments {
+    static let defaultBookingHorizonDays = 30
+    static let quickSelectDays = 7
+  }
 }
