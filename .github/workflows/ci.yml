@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    paths:
+      - 'walkinwatch-ios/**'
+  pull_request:
+    paths:
+      - 'walkinwatch-ios/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift-compile:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: walkinwatch-ios
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: /usr/bin/xcodebuild -version
+
+      - name: Run Swift compile check
+        run: bash scripts/check_swift_compile.sh
