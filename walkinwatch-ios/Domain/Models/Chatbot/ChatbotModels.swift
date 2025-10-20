@@ -3,24 +3,68 @@
 //  walkinwatch-ios
 //
 //  Created by Eli Munoz on 2025-10-08.
-//
 
 import Foundation
+import SwiftUI
 
-enum ChatRole {
+enum ChatRole: String, Codable {
     case user
-    case bot
+    case assistant
+    case system
 }
 
 struct ChatMessage: Identifiable {
-    let id: UUID
-    let text: String
+    let id = UUID()
+    var text: String
     let role: ChatRole
+    var isTypingIndicator: Bool = false
 }
 
 struct ChatOption: Identifiable {
     let id = UUID()
     let title: String
-    let responsePreview: String
+    let profile: String
+    let requiresClinic: Bool
 }
 
+struct LLMChatMessage: Codable {
+    let role: ChatRole
+    let content: String
+}
+
+struct ChatRequest: Codable {
+    let messages: [LLMChatMessage]
+    let profile: String
+    let responseType: String
+}
+
+struct ChatResponse: Codable {
+    let status: String
+    let data: ChatData
+
+    struct ChatData: Codable {
+        let content: String
+        let finishReason: String?
+        let usage: Usage?
+
+        struct Usage: Codable {
+            let provider: String?
+            let model: String?
+        }
+    }
+}
+
+struct SessionResponse: Codable {
+    struct DataContent: Codable {
+        let token: String
+    }
+    let status: String
+    let data: DataContent
+}
+
+//LLMChunk model for decoding SSE chunks
+struct LLMChunk: Codable {
+    let type: String
+    let data: String
+    let index: Int?
+}
