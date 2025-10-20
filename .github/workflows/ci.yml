@@ -2,11 +2,7 @@ name: CI
 
 on:
   push:
-    paths:
-      - 'walkinwatch-ios/**'
   pull_request:
-    paths:
-      - 'walkinwatch-ios/**'
   workflow_dispatch:
 
 concurrency:
