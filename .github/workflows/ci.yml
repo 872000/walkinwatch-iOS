@@ -13,10 +13,6 @@ jobs:
   swift-compile:
     runs-on: macos-15
     timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: walkinwatch-ios
-        shell: bash
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,5 +20,8 @@ jobs:
       - name: Show Xcode version
         run: /usr/bin/xcodebuild -version
 
+      - name: Ensure compile script is executable
+        run: chmod +x scripts/check_swift_compile.sh
+
       - name: Run Swift compile check
-        run: bash scripts/check_swift_compile.sh
+        run: ./scripts/check_swift_compile.sh
