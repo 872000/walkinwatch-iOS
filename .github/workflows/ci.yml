@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift-compile:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: /usr/bin/xcodebuild -version
+
+      - name: Ensure compile script is executable
+        run: chmod +x scripts/check_swift_compile.sh
+
+      - name: Run Swift compile check
+        run: ./scripts/check_swift_compile.sh
