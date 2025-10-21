@@ -190,10 +190,11 @@ struct ContentView: View {
                         .background(Color(.systemBackground))
                         .cornerRadius(16)
                         .shadow(radius: 8)
-                        .padding(.bottom, 80) // float above map controls
+                        .padding(.bottom, 80) 
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 .zIndex(4)
+                
             } // END OF Chatbot Popup Overlay
             
         }
