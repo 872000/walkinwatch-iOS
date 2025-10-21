@@ -16,6 +16,7 @@ import CoreLocation
 struct ContentView: View {
     @StateObject private var locationManager = LocationManager()
     @StateObject private var viewModel: ContentViewModel
+    @StateObject private var appointmentsViewModel = AppointmentsViewModel()
     @EnvironmentObject private var authViewModel: AuthViewModel
     
     
@@ -180,7 +181,11 @@ struct ContentView: View {
             if showingChatBotPopup {
                 VStack {
                     Spacer()
-                    ChatBotPopupView(isPresented: $showingChatBotPopup)
+                    ChatBotPopupView(
+                        isPresented: $showingChatBotPopup,
+                        contentViewModel: viewModel,
+                        appointmentsViewModel: appointmentsViewModel
+                    )
                         .frame(width: 320, height: 400)
                         .background(Color(.systemBackground))
                         .cornerRadius(16)

@@ -13,18 +13,33 @@ enum ChatRole: String, Codable {
     case system
 }
 
-struct ChatMessage: Identifiable {
+struct ChatMessage: Identifiable, Equatable {
     let id = UUID()
     var text: String
     let role: ChatRole
     var isTypingIndicator: Bool = false
+
+    static func == (lhs: ChatMessage, rhs: ChatMessage) -> Bool {
+        return lhs.id == rhs.id &&
+               lhs.text == rhs.text &&
+               lhs.role == rhs.role &&
+               lhs.isTypingIndicator == rhs.isTypingIndicator
+    }
 }
 
-struct ChatOption: Identifiable {
+struct ChatOption: Identifiable, Equatable {
     let id = UUID()
     let title: String
     let profile: String
     let requiresClinic: Bool
+    var date: Date? = nil
+
+    static func == (lhs: ChatOption, rhs: ChatOption) -> Bool {
+        return lhs.id == rhs.id &&
+               lhs.title == rhs.title &&
+               lhs.profile == rhs.profile &&
+               lhs.requiresClinic == rhs.requiresClinic
+    }
 }
 
 struct LLMChatMessage: Codable {
