@@ -55,7 +55,7 @@ struct BookingConfirmationContent: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 32) {
-        AppointmentDetailsView(date: date, timeSlot: timeSlot)
+        AppointmentDetailsView(date: date, timeSlot: timeSlot, clinicTimezone: clinic.timezone)
         ClinicDetailsView(clinic: clinic)
         
         BookingConfirmButton(
@@ -106,9 +106,9 @@ struct BookingConfirmButton: View {
   private func handleBooking() {
     let bookingAction = {
       viewModel.bookAppointment(
-        clinicId: clinic.id,
-        date: date,
-        timeSlot: timeSlot.time
+        clinic: clinic,
+        slot: timeSlot,
+        date: date
       )
     }
     

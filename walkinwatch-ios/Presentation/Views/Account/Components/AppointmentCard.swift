@@ -21,7 +21,7 @@ struct AppointmentCard: View {
       HStack {
         StatusBadge(status: appointment.status)
         Spacer()
-        Text(appointment.date.formatted(date: .abbreviated, time: .omitted))
+        Text(appointment.dayDescription)
           .font(.subheadline)
           .foregroundColor(.secondary)
       }
@@ -33,7 +33,7 @@ struct AppointmentCard: View {
         HStack(spacing: 12) {
           Image(systemName: "clock.fill")
             .foregroundColor(primaryColor)
-          Text(appointment.timeSlot)
+          Text(appointment.timeSlotDescription)
             .font(.headline)
           Spacer()
         }
@@ -48,7 +48,7 @@ struct AppointmentCard: View {
         
         if appointment.status == .scheduled {
           let today = Calendar.current.startOfDay(for: Date())
-          let appointmentDate = Calendar.current.startOfDay(for: appointment.date)
+          let appointmentDate = Calendar.current.startOfDay(for: appointment.startTime)
           
           if today == appointmentDate {
             VStack(spacing: 12) {

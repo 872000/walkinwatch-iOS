@@ -10,7 +10,34 @@ import SwiftUI
 struct AppointmentDetailsView: View {
   let date: Date
   let timeSlot: TimeSlot
+  let clinicTimezone: String
   private let primaryColor = Color.teal
+
+  private var clinicTimeZone: TimeZone {
+    TimeZone(identifier: clinicTimezone) ?? .current
+  }
+
+  private var weekdayText: String {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.timeZone = clinicTimeZone
+    formatter.dateFormat = "EEEE"
+    return formatter.string(from: date)
+  }
+
+  private var dateText: String {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.timeZone = clinicTimeZone
+    formatter.dateFormat = "MMMM d"
+    return formatter.string(from: date)
+  }
+
+  private var timezoneAbbreviation: String? {
+    clinicTimeZone.localizedName(for: .shortDaylightSaving, locale: .current)
+      ?? clinicTimeZone.localizedName(for: .shortStandard, locale: .current)
+      ?? clinicTimeZone.abbreviation()
+  }
   
   var body: some View {
     VStack(spacing: 20) {
@@ -19,20 +46,26 @@ struct AppointmentDetailsView: View {
         .foregroundColor(.secondary)
       
       VStack(spacing: 12) {
-        Text(date.formatted(.dateTime.weekday(.wide)))
+        Text(weekdayText)
           .font(.title3)
           .foregroundColor(.secondary)
         
-        Text(date.formatted(.dateTime.month().day()))
+        Text(dateText)
           .font(.system(size: 34, weight: .bold))
         
-        Text(timeSlot.time)
+        Text(timeSlot.displayTime)
           .font(.title2)
           .foregroundColor(primaryColor)
           .padding(.vertical, 8)
           .padding(.horizontal, 16)
           .background(primaryColor.opacity(0.1))
           .cornerRadius(12)
+
+        if let abbreviation = timezoneAbbreviation {
+          Text("Clinic time: \(abbreviation)")
+            .font(.footnote)
+            .foregroundColor(.secondary)
+        }
       }
     }
     .frame(maxWidth: .infinity)

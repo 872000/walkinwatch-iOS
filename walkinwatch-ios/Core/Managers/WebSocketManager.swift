@@ -14,6 +14,9 @@ class WebSocketManager: WebSocketClientDelegate {
   var clinicsUpdateHandler: (([Clinic]) -> Void)?
   var currentLocation: CLLocationCoordinate2D?
   var connectionStateHandler: ((Bool) -> Void)?
+  private let fallbackCoordinate = CLLocationCoordinate2D(latitude: 43.4689, longitude: -79.6987)
+  private var hasRequestedInitialClinics = false
+  private var appointmentStatusObserver: NSObjectProtocol?
   
   private init() {
     do {
@@ -27,16 +30,43 @@ class WebSocketManager: WebSocketClientDelegate {
     } catch {
       NSLog("❌ Failed to initialize WebSocket: \(error)")
     }
+
+    appointmentStatusObserver = NotificationCenter.default.addObserver(
+      forName: .appointmentStatusUpdated,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      self?.refreshClinics()
+    }
+  }
+
+  deinit {
+    if let observer = appointmentStatusObserver {
+      NotificationCenter.default.removeObserver(observer)
+    }
   }
   
   func setInitialLocation(_ location: CLLocationCoordinate2D) {
     currentLocation = location
-    requestClinicsIfReady()
+    if webSocket?.isConnected == true {
+      requestClinics(location)
+      hasRequestedInitialClinics = true
+    } else {
+      requestClinicsIfReady()
+    }
   }
   
   private func requestClinicsIfReady() {
     if let location = currentLocation, webSocket?.isConnected == true {
       requestClinics(location)
+      hasRequestedInitialClinics = true
+      return
+    }
+    
+    if webSocket?.isConnected == true && !hasRequestedInitialClinics {
+      NSLog("🔍 Requesting clinics using fallback coordinate \(fallbackCoordinate)")
+      requestClinics(fallbackCoordinate)
+      hasRequestedInitialClinics = true
     }
   }
   
@@ -48,6 +78,17 @@ class WebSocketManager: WebSocketClientDelegate {
       "radius": 5000
     ]
     send(event: "clinics_get", data: data)
+  }
+
+  func refreshClinics() {
+    guard webSocket?.isConnected == true else {
+      return
+    }
+
+    let coordinate = currentLocation ?? fallbackCoordinate
+    NSLog("🔄 Refreshing clinics at \(coordinate)")
+    requestClinics(coordinate)
+    hasRequestedInitialClinics = true
   }
   
   // MARK: - WebSocketClientDelegate
@@ -65,6 +106,7 @@ class WebSocketManager: WebSocketClientDelegate {
       NSLog("WebSocket disconnected")
     }
     connectionStateHandler?(false)
+    hasRequestedInitialClinics = false
   }
   
   func webSocketDidReceiveMessage(_ message: String) {
@@ -89,16 +131,19 @@ class WebSocketManager: WebSocketClientDelegate {
                 let name = clinicData["name"] as? String,
                 let waitTime = clinicData["waitTime"] as? String,
                 let distance = clinicData["distance"] as? String,
+                let timezone = clinicData["timezone"] as? String,
                 let coordinate = clinicData["coordinate"] as? [String: Any],
                 let lat = coordinate["latitude"] as? Double,
                 let lon = coordinate["longitude"] as? Double else {
             return nil
           }
+          let bookingHorizon = clinicData["bookingHorizonDays"] as? NSNumber
           return Clinic(
             id: id,
             name: name,
             waitTime: waitTime,
             distance: distance,
+            timezone: timezone,
             coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon),
             rating: clinicData["rating"] as? Double ?? 0.0,
             numberOfRatings: clinicData["numberOfRatings"] as? Int ?? 0,
@@ -107,7 +152,8 @@ class WebSocketManager: WebSocketClientDelegate {
             isOpen: clinicData["isOpen"] as? Bool ?? true,
             services: clinicData["services"] as? [String] ?? [],
             phoneNumber: clinicData["phoneNumber"] as? String ?? "Phone not available",
-            availableTimeSlots: parseTimeSlots(clinicData["availableTimeSlots"] as? [[String: Any]])
+            availableTimeSlots: parseTimeSlots(clinicData["availableTimeSlots"] as? [[String: Any]]),
+            bookingHorizonDays: bookingHorizon?.intValue
           )
         }
         DispatchQueue.main.async {

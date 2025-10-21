@@ -13,6 +13,9 @@ enum Config {
     static var baseURL: String {
       "\(scheme)://\(host):\(port)/api"
     }
+
+    static let defaultClinicId = "default-clinic"
+    static let allClinicsToken = "all"
   }
   
   enum WebSocket {
@@ -25,5 +28,11 @@ enum Config {
     static let port = 443
     static let path = "/ws"
 #endif
+  }
+  
+  enum Appointments {
+    static let defaultBookingHorizonDays = 30
+    static let quickSelectDays = 7
+    static let defaultDurationMinutes = 30
   }
 }

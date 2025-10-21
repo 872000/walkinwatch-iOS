@@ -21,7 +21,22 @@ class AppointmentService {
   static let shared = AppointmentService()
   private let baseURL = Config.REST.baseURL
   
-  func bookAppointment(clinicId: String, date: Date, timeSlot: String) async throws -> Bool {
+  private func resolveClinicId(_ rawClinicId: String?) -> String {
+    let trimmed = rawClinicId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if trimmed.isEmpty || trimmed == Config.REST.defaultClinicId {
+      return Config.REST.defaultClinicId
+    }
+    
+    let hasOnlyDigits = trimmed.rangeOfCharacter(from: CharacterSet.decimalDigits.inverted) == nil
+    if hasOnlyDigits {
+      // Temporary bridge: backend currently expects the default clinic identifier.
+      return Config.REST.defaultClinicId
+    }
+    
+    return trimmed
+  }
+  
+  func bookAppointment(clinicId: String, startTime: Date) async throws -> Bool {
     guard let url = URL(string: "\(baseURL)/appointments") else {
       throw AppointmentError.invalidURL
     }
@@ -29,12 +44,14 @@ class AppointmentService {
     guard let token = AuthViewModel.shared.token else {
       throw AppointmentError.authenticationRequired
     }
-    
-    let dateFormatter = ISO8601DateFormatter()
+
+    let clinicIdentifier = resolveClinicId(clinicId)
+
+    let isoFormatter = ISO8601DateFormatter()
+    isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     let body: [String: Any] = [
-      "clinicId": clinicId,
-      "date": dateFormatter.string(from: date),
-      "timeSlot": timeSlot
+      "clinicId": clinicIdentifier,
+      "startTime": isoFormatter.string(from: startTime)
     ]
     
     var request = URLRequest(url: url)
@@ -50,7 +67,7 @@ class AppointmentService {
     }
     
     switch httpResponse.statusCode {
-    case 201:
+    case 200, 201:
       return true
     case 401:
       throw AppointmentError.authenticationRequired
@@ -60,8 +77,15 @@ class AppointmentService {
     }
   }
   
-  func fetchAppointments() async throws -> [Appointment] {
-    guard let url = URL(string: "\(baseURL)/appointments") else {
+  func fetchAppointments(clinicId: String? = nil) async throws -> [Appointment] {
+    guard var components = URLComponents(string: "\(baseURL)/appointments") else {
+      throw AppointmentError.invalidURL
+    }
+    
+    let resolvedClinicId = resolveClinicId(clinicId)
+    components.queryItems = [URLQueryItem(name: "clinicId", value: resolvedClinicId)]
+    
+    guard let url = components.url else {
       throw AppointmentError.invalidURL
     }
     
