@@ -268,6 +268,10 @@ struct ContentView: View {
             clusteredAnnotations = viewModel.clusterAnnotations(clinics: newClinics)
         }
         .onChange(of: viewModel.clinics) { clinics in
+            print("🧭 Nearby Clinics (\(clinics.count)):")
+                for clinic in clinics {
+                    print("🏥 \(clinic.name) – \(clinic.distance), Wait: \(clinic.waitTime)")
+                }
       guard let current = selectedClinic else { return }
       if let updated = clinics.first(where: { $0.id == current.id }) {
         selectedClinic = updated

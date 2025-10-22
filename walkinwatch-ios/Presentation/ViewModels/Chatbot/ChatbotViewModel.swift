@@ -8,52 +8,52 @@ import Foundation
 import SwiftUI
 import CoreLocation
 
+//ToDo: Organize the view model by splitting booking logic and chat logic into separate, focused components rather than combining all functionality in one class.
+
 @MainActor
 class ChatbotViewModel: ObservableObject {
     
-    // MARK: - Chat State
+    //Chat States
     @Published var messages: [ChatMessage] = []
     @Published var showOptions = false
     @Published var isTyping = false
     
-    // Main menu options
+    //Button Menu options
     @Published var options: [ChatOption] = [
         .init(title: "Book an Appointment", profile: "chatbot_booking", requiresClinic: true),
         .init(title: "Clinic Information", profile: "chatbot_info", requiresClinic: false),
         .init(title: "FAQ", profile: "chatbot_faq", requiresClinic: false)
     ]
     
-    // Temporary options used during booking or info flow
+    //Needed when booking (temporary)
     @Published private var bookingOptions: [ChatOption] = []
-    
-    // Computed current options
     var currentOptions: [ChatOption] {
         bookingOptions.isEmpty ? options : bookingOptions
     }
     
-    // Booking state
+    //Booking (Appointment) States
     private var bookingSelectedClinic: Clinic?
     private var bookingSelectedDate: Date?
     private var bookingSelectedTimeSlot: AvailableTimeSlot?
     
-    // References to other view models
+    //Other View Models
     var contentViewModel: ContentViewModel!
     var appointmentsViewModel: AppointmentsViewModel!
     
-    // MARK: - Lifecycle
+    //When the Chatbot app appears
     func onAppear() {
         Task {
             await sendAssistantMessage("👋 Welcome to Walkin Watch Chatbot! Please wait while our bot loads.")
             await loadInitialGreeting() }
     }
     
-    // Call this when the user closes the chatbot popup
+    //When the Chatobot app exits
     func onExit() async {
             await sendAssistantMessage("I hope I helped out! 😊 See you next time.")
         }
 
     
-    // Initial greeting
+    // The initial greeting (First connection to the LLM)
     private func loadInitialGreeting() async {
         isTyping = true
         defer { isTyping = false }
@@ -76,7 +76,7 @@ class ChatbotViewModel: ObservableObject {
         }
     }
     
-    // MARK: - Option selection
+    //Based off what the user wants, (button they selected)
     func optionSelected(_ option: ChatOption) {
         Task {
             showOptions = false
@@ -124,7 +124,7 @@ class ChatbotViewModel: ObservableObject {
         isTyping = false
     }
     
-    // MARK: - Booking Flow
+    //APPOINTMENT BOOKING FLOW start:
     private func startBookingFlow() async {
         guard contentViewModel != nil else {
             await sendAssistantMessage("Booking not available. Missing ContentViewModel.")
@@ -150,6 +150,7 @@ class ChatbotViewModel: ObservableObject {
         showOptions = true
     }
     
+    //Appointment booking Step 1: Selecting clinic for booking
     func userSelectedClinicForBooking(name: String) async {
         guard let clinic = contentViewModel.clinics.first(where: { $0.name.lowercased() == name.lowercased() }) else {
             await sendAssistantMessage("Invalid clinic. Try again.")
@@ -157,7 +158,7 @@ class ChatbotViewModel: ObservableObject {
             return
         }
         
-        // Append user selection as message
+        // User chat bubble for them to show their choice
         messages.append(ChatMessage(text: clinic.name, role: .user))
         
         bookingSelectedClinic = clinic
@@ -174,6 +175,7 @@ class ChatbotViewModel: ObservableObject {
         showOptions = true
     }
     
+    //Appointment booking Step 2: Selecting date for booking
     func userSelectedDateForBooking(_ title: String) async {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
@@ -190,6 +192,7 @@ class ChatbotViewModel: ObservableObject {
         await selectBookingTimeSlot()
     }
     
+    //Appointment booking Step 3: Selecting booking time slot
     private func selectBookingTimeSlot() async {
         guard let clinic = bookingSelectedClinic,
               let date = bookingSelectedDate else { return }
@@ -221,6 +224,7 @@ class ChatbotViewModel: ObservableObject {
         await bookAppointment()
     }
     
+    //To connect with the booking appointment API
     private func bookAppointment() async {
         guard let clinic = bookingSelectedClinic,
               let date = bookingSelectedDate,
@@ -239,8 +243,7 @@ class ChatbotViewModel: ObservableObject {
         do {
             let success = try await AppointmentService.shared.bookAppointment(
                 clinicId: clinic.id,
-                date: date,
-                timeSlot: slot.time
+                startTime: date,
             )
             
             await appointmentsVM.forceRefresh()
@@ -258,7 +261,7 @@ class ChatbotViewModel: ObservableObject {
         showOptions = true
     }
     
-    // MARK: - Clinic Info Flow
+    //CLINIC FLOW START:
     private func startClinicInfoFlow() async {
         let clinics = contentViewModel?.clinics ?? []
         guard !clinics.isEmpty else {
@@ -274,8 +277,9 @@ class ChatbotViewModel: ObservableObject {
         showOptions = true
     }
 
+    //Show clinic information
     func userSelectedClinicForInfo(name: String) async {
-        // Append user selection as message
+        
         messages.append(ChatMessage(text: name, role: .user))
         
         guard let clinic = contentViewModel?.clinics.first(where: { $0.name.lowercased() == name.lowercased() }) else {
@@ -299,7 +303,7 @@ class ChatbotViewModel: ObservableObject {
         showOptions = true
     }
     
-    // MARK: - Helpers
+    //Helpers:
     private func sendAssistantMessage(_ text: String) async {
         messages.append(ChatMessage(text: text, role: .assistant))
     }

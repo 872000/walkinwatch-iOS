@@ -8,6 +8,9 @@
 import SwiftUI
 
 struct ChatBotPopupView: View {
+    
+    //This struct provides the container pop-up (on the contentview) for the main chat bot.
+    
     @Binding var isPresented: Bool
     @StateObject private var viewModel: ChatbotViewModel
 

@@ -5,12 +5,12 @@
 //  Created by Eli Munoz on 2025-10-08.
 //
 
-
-
 import SwiftUI
 
 struct ChatbotView: View {
     @StateObject var viewModel: ChatbotViewModel
+    
+    //This struct provides the actual view of the chatbot with user and bot chat bubbles.
 
     var body: some View {
         VStack {
