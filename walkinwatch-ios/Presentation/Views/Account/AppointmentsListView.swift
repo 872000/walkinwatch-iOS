@@ -171,10 +171,23 @@ struct AppointmentsListView: View {
               }
               .padding(.horizontal)
               
-              LazyVStack(spacing: 16) {
-                ForEach(sortedAppointments(appointments)) { appointment in
-                  AppointmentCard(appointment: appointment)
-                    .padding(.horizontal)
+              let filteredAppointments = sortedAppointments(appointments)
+              
+              if filteredAppointments.isEmpty {
+                FilteredAppointmentsEmptyView(
+                  hasActiveFilters: statusFilter.count < AppointmentStatus.allCases.count,
+                  onResetFilters: {
+                    withAnimation {
+                      statusFilter = Set(AppointmentStatus.allCases)
+                    }
+                  }
+                )
+              } else {
+                LazyVStack(spacing: 16) {
+                  ForEach(filteredAppointments) { appointment in
+                    AppointmentCard(appointment: appointment)
+                      .padding(.horizontal)
+                  }
                 }
               }
             }

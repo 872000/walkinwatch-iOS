@@ -12,6 +12,7 @@ enum AppointmentError: Error {
   case networkError(Error)
   case invalidResponse
   case bookingFailed(String)
+  case cancellationFailed(String)
   case authenticationRequired
   case checkInFailed(String)
   case startServiceFailed(String)
@@ -116,7 +117,7 @@ class AppointmentService {
   }
   
   func cancelAppointment(appointmentId: String) async throws -> Bool {
-    guard let url = URL(string: "\(baseURL)/appointments/\(appointmentId)") else {
+    guard let url = URL(string: "\(baseURL)/appointments/\(appointmentId)/cancel") else {
       throw AppointmentError.invalidURL
     }
     
@@ -125,7 +126,7 @@ class AppointmentService {
     }
     
     var request = URLRequest(url: url)
-    request.httpMethod = "DELETE"
+    request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     
@@ -144,11 +145,14 @@ class AppointmentService {
     case 401:
       throw AppointmentError.authenticationRequired
     case 403:
-      throw AppointmentError.bookingFailed("You don't have permission to cancel this appointment")
+      let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data)
+      throw AppointmentError.cancellationFailed(errorResponse?.message ?? "You don't have permission to cancel this appointment")
     case 404:
-      throw AppointmentError.bookingFailed("Appointment not found")
+      let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data)
+      throw AppointmentError.cancellationFailed(errorResponse?.message ?? "Appointment not found")
     default:
-      throw AppointmentError.bookingFailed("Failed to cancel appointment")
+      let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data)
+      throw AppointmentError.cancellationFailed(errorResponse?.message ?? "Failed to cancel appointment")
     }
   }
   
