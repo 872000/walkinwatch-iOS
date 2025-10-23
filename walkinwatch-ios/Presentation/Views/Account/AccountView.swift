@@ -28,7 +28,9 @@ struct AccountView: View {
       }
       .foregroundColor(primaryColor))
       .task {
-        await appointmentsViewModel.forceRefresh()
+        async let appointmentsTask: Void = appointmentsViewModel.forceRefresh()
+        async let profileTask: Void = authViewModel.refreshProfile()
+        _ = await (appointmentsTask, profileTask)
       }
     }
     .tint(primaryColor)
@@ -37,14 +39,8 @@ struct AccountView: View {
   private var profileSection: some View {
     Section(header: Text("Profile")) {
       HStack {
-        AsyncImage(url: URL(string: authViewModel.currentUser?.profileImageURL ?? "")) { image in
-          image.resizable()
-        } placeholder: {
-          Image(systemName: "person.circle.fill")
-            .resizable()
-            .foregroundColor(primaryColor)
-        }
-        .frame(width: 60, height: 60)
+        profileImageView
+          .frame(width: 60, height: 60)
         
         VStack(alignment: .leading) {
           Text(authViewModel.currentUser?.name ?? "")
@@ -77,7 +73,7 @@ struct AccountView: View {
   
   private var settingsSection: some View {
     Section {
-      NavigationLink(destination: Text("Edit Profile")) {
+      NavigationLink(destination: EditProfileView()) {
         Label("Edit Profile", systemImage: "person")
           .foregroundColor(primaryColor)
       }
@@ -115,5 +111,50 @@ struct AccountView: View {
       }
       .disabled(authViewModel.isLoading)
     }
+  }
+  
+  private var profileImageView: some View {
+    Group {
+      if let url = resolvedProfileImageURL() {
+        AsyncImage(url: url) { phase in
+          switch phase {
+          case .empty:
+            ProgressView()
+          case .success(let image):
+            image
+              .resizable()
+              .scaledToFill()
+          case .failure:
+            placeholderAvatar
+          @unknown default:
+            placeholderAvatar
+          }
+        }
+        .clipShape(Circle())
+      } else {
+        placeholderAvatar
+      }
+    }
+  }
+  
+  private var placeholderAvatar: some View {
+    Image(systemName: "person.circle.fill")
+      .resizable()
+      .scaledToFit()
+      .foregroundColor(primaryColor.opacity(0.6))
+      .clipShape(Circle())
+  }
+  
+  private func resolvedProfileImageURL() -> URL? {
+    guard let urlString = authViewModel.currentUser?.profileImageURL?
+      .trimmingCharacters(in: .whitespacesAndNewlines),
+          !urlString.isEmpty else {
+      return nil
+    }
+    if let url = URL(string: urlString) {
+      return url
+    }
+    let encoded = urlString.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+    return encoded.flatMap(URL.init(string:))
   }
 }

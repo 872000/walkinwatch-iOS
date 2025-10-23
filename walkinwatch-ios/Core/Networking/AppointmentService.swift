@@ -22,6 +22,12 @@ class AppointmentService {
   static let shared = AppointmentService()
   private let baseURL = Config.REST.baseURL
   
+  private func currentToken() async -> String? {
+    await MainActor.run {
+      AuthViewModel.shared.token
+    }
+  }
+  
   private func resolveClinicId(_ rawClinicId: String?) -> String {
     let trimmed = rawClinicId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     if trimmed.isEmpty || trimmed == Config.REST.defaultClinicId {
@@ -42,7 +48,7 @@ class AppointmentService {
       throw AppointmentError.invalidURL
     }
     
-    guard let token = AuthViewModel.shared.token else {
+    guard let token = await currentToken() else {
       throw AppointmentError.authenticationRequired
     }
 
@@ -90,7 +96,7 @@ class AppointmentService {
       throw AppointmentError.invalidURL
     }
     
-    guard let token = AuthViewModel.shared.token else {
+    guard let token = await currentToken() else {
       throw AppointmentError.authenticationRequired
     }
     
@@ -121,7 +127,7 @@ class AppointmentService {
       throw AppointmentError.invalidURL
     }
     
-    guard let token = AuthViewModel.shared.token else {
+    guard let token = await currentToken() else {
       throw AppointmentError.authenticationRequired
     }
     
@@ -161,7 +167,7 @@ class AppointmentService {
       throw AppointmentError.invalidURL
     }
     
-    guard let token = AuthViewModel.shared.token else {
+    guard let token = await currentToken() else {
       throw AppointmentError.authenticationRequired
     }
     
@@ -194,7 +200,7 @@ class AppointmentService {
       throw AppointmentError.invalidURL
     }
     
-    guard let token = AuthViewModel.shared.token else {
+    guard let token = await currentToken() else {
       throw AppointmentError.authenticationRequired
     }
     

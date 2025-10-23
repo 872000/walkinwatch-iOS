@@ -10,9 +10,17 @@ enum Config {
     static let scheme = "https"
 #endif
     
-    static var baseURL: String {
-      "\(scheme)://\(host):\(port)/api"
+    private static var baseHostURL: String {
+      "\(scheme)://\(host):\(port)"
     }
+
+    static var baseURL: String {
+      "\(baseHostURL)/api"
+    }
+
+    static var apiBaseURL: String { baseURL }
+
+    static var resourceBaseURL: String { baseHostURL }
 
     static let defaultClinicId = "default-clinic"
     static let allClinicsToken = "all"
