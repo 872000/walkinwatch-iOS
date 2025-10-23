@@ -42,15 +42,17 @@ class ChatbotViewModel: ObservableObject {
     
     //When the Chatbot app appears
     func onAppear() {
+        guard messages.isEmpty else { return }
         Task {
             await sendAssistantMessage("👋 Welcome to Walkin Watch Chatbot! Please wait while our bot loads.")
-            await loadInitialGreeting() }
+            await loadInitialGreeting()
+        }
     }
     
     //When the Chatobot app exits
     func onExit() async {
-            await sendAssistantMessage("I hope I helped out! 😊 See you next time.")
-        }
+        await sendAssistantMessage("I hope I helped out! 😊 See you next time.")
+    }
 
     
     // The initial greeting (First connection to the LLM)
@@ -128,17 +130,27 @@ class ChatbotViewModel: ObservableObject {
     private func startBookingFlow() async {
         guard contentViewModel != nil else {
             await sendAssistantMessage("Booking not available. Missing ContentViewModel.")
+            showOptions = true
             return
         }
-        
+
+        guard AuthViewModel.shared.currentUser != nil else {
+            await sendAssistantMessage("Please sign in from the Account tab before booking an appointment.")
+            bookingOptions = []
+            showOptions = true
+            return
+        }
+
         await sendAssistantMessage("Let's book your appointment!")
         await selectBookingClinic()
     }
-    
+
     private func selectBookingClinic() async {
         let clinics = contentViewModel?.clinics ?? []
         guard !clinics.isEmpty else {
             await sendAssistantMessage("No clinics available.")
+            bookingOptions = []
+            showOptions = true
             return
         }
         
@@ -238,19 +250,23 @@ class ChatbotViewModel: ObservableObject {
             return
         }
         
-        await sendAssistantMessage("Booking your appointment at \(clinic.name) on \(formatDate(date)) at \(slot.time)...")
+        await sendAssistantMessage("Booking your appointment at \(clinic.name) on \(formatDate(slot.date)) at \(slot.time)...")
         
         do {
             let success = try await AppointmentService.shared.bookAppointment(
                 clinicId: clinic.id,
-                startTime: date,
+                startTime: slot.date
             )
-            
-            await appointmentsVM.forceRefresh()
-            await sendAssistantMessage(success ? "✅ Appointment booked successfully!" : "❌ Booking failed.")
-            
+            if success {
+                await appointmentsVM.forceRefresh()
+                await sendAssistantMessage("✅ Appointment booked successfully!")
+            } else {
+                await sendAssistantMessage("❌ Booking failed.")
+            }
+        } catch AppointmentError.authenticationRequired {
+            await sendAssistantMessage("Please sign in to book appointments.")
         } catch {
-            await sendAssistantMessage("❌ Booking failed: \(String(describing: error))")
+            await sendAssistantMessage("❌ Booking failed: \(error.localizedDescription)")
         }
         
         // Reset booking state

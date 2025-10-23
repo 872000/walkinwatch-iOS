@@ -34,7 +34,9 @@ struct ChatBotPopupView: View {
                         // Send exit message first
                         await viewModel.onExit()
                         try? await Task.sleep(nanoseconds: 3_000_000_000) //3 seconds delay for them to see the message
-                        isPresented = false
+                        await MainActor.run {
+                            isPresented = false
+                        }
                     }
                 }) {
                     Image(systemName: "xmark.circle.fill")
