@@ -2,7 +2,7 @@
 //  EmptyStateView.swift
 //  walkinwatch-ios
 //
-//  Created by Codex on 2024-12-02.
+//  Created by Marcin Koziel on 2025-10-16.
 //
 
 import SwiftUI

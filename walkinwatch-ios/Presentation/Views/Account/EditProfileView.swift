@@ -2,7 +2,7 @@
 //  EditProfileView.swift
 //  walkinwatch-ios
 //
-//  Created by Codex AI on 2025-01-05.
+//  Created by Marcin Koziel on 2025-10-23.
 //
 
 import PhotosUI
@@ -13,6 +13,10 @@ import UIKit
 struct EditProfileView: View {
   @Environment(\.dismiss) private var dismiss
   @StateObject private var viewModel = ProfileViewModel()
+  @StateObject private var profileImageLoader = ProfileImageLoader(
+    userEmail: AuthViewModel.shared.currentUser?.email,
+    imageURL: EditProfileView.initialProfileImageURL()
+  )
   @State private var selectedPhoto: PhotosPickerItem?
   @State private var previewImage: Image?
   @State private var toast: Toast?
@@ -34,23 +38,14 @@ struct EditProfileView: View {
                 .scaledToFill()
                 .frame(width: 120, height: 120)
                 .clipShape(Circle())
-            } else if let url = viewModel.profileImageURLValue() {
-              AsyncImage(url: url) { phase in
-                switch phase {
-                case .empty:
-                  ProgressView()
-                case .success(let image):
-                  image
-                    .resizable()
-                    .scaledToFill()
-                case .failure:
-                  defaultAvatar
-                @unknown default:
-                  defaultAvatar
-                }
-              }
-              .frame(width: 120, height: 120)
-              .clipShape(Circle())
+            } else if let cached = profileImageLoader.image {
+              Image(uiImage: cached)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 120, height: 120)
+                .clipShape(Circle())
+            } else if profileImageLoader.isLoading && viewModel.profileImageURLValue() != nil {
+              ProgressView()
             } else {
               defaultAvatar
             }
@@ -142,6 +137,18 @@ struct EditProfileView: View {
         await loadImage(from: newItem)
       }
     }
+    .onAppear {
+      profileImageLoader.update(
+        userEmail: viewModel.currentUser?.email,
+        imageURL: viewModel.profileImageURLValue()
+      )
+    }
+    .onChange(of: viewModel.profileImageURL, initial: false) { _, _ in
+      profileImageLoader.update(
+        userEmail: viewModel.currentUser?.email,
+        imageURL: viewModel.profileImageURLValue()
+      )
+    }
   }
   
   private var defaultAvatar: some View {
@@ -194,6 +201,21 @@ struct EditProfileView: View {
       return ("image/png", "png")
     }
     return ("image/jpeg", "jpg")
+  }
+
+  private static func initialProfileImageURL() -> URL? {
+    guard let urlString = AuthViewModel.shared.currentUser?.profileImageURL?
+      .trimmingCharacters(in: .whitespacesAndNewlines),
+          !urlString.isEmpty else {
+      return nil
+    }
+
+    if let url = URL(string: urlString) {
+      return url
+    }
+
+    let encoded = urlString.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+    return encoded.flatMap(URL.init(string:))
   }
 }
 

@@ -2,7 +2,7 @@
 //  UserService.swift
 //  walkinwatch-ios
 //
-//  Created by Codex AI on 2025-01-05.
+//  Created by Marcin Koziel on 2025-10-23.
 //
 
 import Foundation
@@ -141,4 +141,3 @@ private extension Data {
     }
   }
 }
-

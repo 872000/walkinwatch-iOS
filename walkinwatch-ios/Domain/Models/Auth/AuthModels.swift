@@ -46,7 +46,9 @@ extension UserData {
     }
     
     if profileImageURL.lowercased().hasPrefix("http://") ||
-        profileImageURL.lowercased().hasPrefix("https://") {
+        profileImageURL.lowercased().hasPrefix("https://") ||
+        profileImageURL.lowercased().hasPrefix("gs://") ||
+        profileImageURL.lowercased().hasPrefix("gcs://") {
       return self
     }
     

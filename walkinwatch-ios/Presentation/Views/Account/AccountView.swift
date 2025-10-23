@@ -12,6 +12,10 @@ struct AccountView: View {
   @Environment(\.presentationMode) var presentationMode
   @Binding var isAuthenticated: Bool
   @StateObject private var appointmentsViewModel = AppointmentsViewModel()
+  @StateObject private var profileImageLoader = ProfileImageLoader(
+    userEmail: AuthViewModel.shared.currentUser?.email,
+    imageURL: AccountView.initialProfileImageURL()
+  )
   private let primaryColor = Color.teal
   
   var body: some View {
@@ -34,6 +38,18 @@ struct AccountView: View {
       }
     }
     .tint(primaryColor)
+    .onAppear {
+      profileImageLoader.update(
+        userEmail: authViewModel.currentUser?.email,
+        imageURL: resolvedProfileImageURL()
+      )
+    }
+    .onChange(of: authViewModel.currentUser, initial: false) { _, newValue in
+      profileImageLoader.update(
+        userEmail: newValue?.email,
+        imageURL: resolvedProfileImageURL(for: newValue)
+      )
+    }
   }
   
   private var profileSection: some View {
@@ -115,22 +131,14 @@ struct AccountView: View {
   
   private var profileImageView: some View {
     Group {
-      if let url = resolvedProfileImageURL() {
-        AsyncImage(url: url) { phase in
-          switch phase {
-          case .empty:
-            ProgressView()
-          case .success(let image):
-            image
-              .resizable()
-              .scaledToFill()
-          case .failure:
-            placeholderAvatar
-          @unknown default:
-            placeholderAvatar
-          }
-        }
-        .clipShape(Circle())
+      if let image = profileImageLoader.image {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
+          .clipShape(Circle())
+      } else if profileImageLoader.isLoading && resolvedProfileImageURL() != nil {
+        ProgressView()
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         placeholderAvatar
       }
@@ -146,14 +154,36 @@ struct AccountView: View {
   }
   
   private func resolvedProfileImageURL() -> URL? {
-    guard let urlString = authViewModel.currentUser?.profileImageURL?
+    resolvedProfileImageURL(for: authViewModel.currentUser)
+  }
+
+  private func resolvedProfileImageURL(for user: UserData?) -> URL? {
+    guard
+      let urlString = user?.profileImageURL?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !urlString.isEmpty
+    else {
+      return nil
+    }
+
+    if let url = URL(string: urlString) {
+      return url
+    }
+
+    let encoded = urlString.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+    return encoded.flatMap(URL.init(string:))
+  }
+
+  private static func initialProfileImageURL() -> URL? {
+    guard let urlString = AuthViewModel.shared.currentUser?.profileImageURL?
       .trimmingCharacters(in: .whitespacesAndNewlines),
           !urlString.isEmpty else {
       return nil
     }
+
     if let url = URL(string: urlString) {
       return url
     }
+
     let encoded = urlString.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
     return encoded.flatMap(URL.init(string:))
   }

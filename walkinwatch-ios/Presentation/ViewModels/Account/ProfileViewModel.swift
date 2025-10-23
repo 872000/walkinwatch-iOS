@@ -2,7 +2,7 @@
 //  ProfileViewModel.swift
 //  walkinwatch-ios
 //
-//  Created by Codex AI on 2025-01-05.
+//  Created by Marcin Koziel on 2025-10-23.
 //
 
 import Foundation
@@ -102,6 +102,7 @@ final class ProfileViewModel: ObservableObject {
     
     defer { isSaving = false }
     
+    let previousEmail = authViewModel.currentUser?.email
     do {
       var latestUser = authViewModel.currentUser
       
@@ -110,6 +111,7 @@ final class ProfileViewModel: ObservableObject {
         latestUser = updated
         authViewModel.setCurrentUser(updated)
         profileImageURL = updated.profileImageURL
+        ProfileImageCache.shared.transferCache(from: previousEmail, to: updated.email)
       }
       
       if let pending = pendingImage {
@@ -122,6 +124,7 @@ final class ProfileViewModel: ObservableObject {
         latestUser = updated
         authViewModel.setCurrentUser(updated)
         profileImageURL = updated.profileImageURL
+        ProfileImageCache.shared.store(imageData: pending.data, for: updated.email)
         pendingImage = nil
       }
       
