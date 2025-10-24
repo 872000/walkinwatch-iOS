@@ -109,15 +109,19 @@ struct ContentView: View {
               }
             }
             
+                        if isSearchActive {
+                            Color(.systemBackground)
+                                .ignoresSafeArea()
+                                .transition(.opacity)
+                                .zIndex(1.5)
+                        }
+            
                         if !isSearchActive {
                             VStack {
                                 Spacer()
                                 HStack {
                                     Spacer()
                                     MapControlsView(
-                                        showingFilters: $showingFilters,
-                                        showingPanel: $showingPanel,
-                                        panelHeight: $panelHeight,
                                         onLocationButtonTapped: {
                                             if let userLocation = locationManager.location?.coordinate {
                                                 centerMap(on: userLocation)
@@ -161,45 +165,47 @@ struct ContentView: View {
                     }
                 }
             }
-            
             if isWebSocketConnected {
                 SearchBarView(
                     searchText: $searchText,
                     isSearchActive: $isSearchActive,
                     showingPanel: $showingPanel,
                     panelHeight: $panelHeight,
+                    showingFilters: $showingFilters,
                     isAuthenticated: .constant(authViewModel.currentUser != nil),
                     showingAccount: $showingAccount
                 )
                 .environmentObject(authViewModel)
-                .padding(.horizontal)
-                .padding(.top, 8)
-                .background(Color.white.opacity(0.001))
+                .padding(.horizontal, SearchBarLayout.horizontalPadding)
+                .padding(.top, SearchBarLayout.topPadding)
+                .zIndex(5)
             }
             
-            //This is for Chatbot Page
-            // Floating button to open chat
-            VStack {
-                Spacer()
-                HStack {
+            if !isSearchActive {
+                VStack {
                     Spacer()
-                    Button(action: {
-                        withAnimation {
-                            showingChatBotPopup.toggle()
+                    HStack {
+                        Spacer()
+                        Button(action: {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                showingChatBotPopup.toggle()
+                            }
+                        }) {
+                            Image(systemName: "message.fill")
+                                .font(.system(size: 22, weight: .medium))
+                                .foregroundColor(.white)
+                                .frame(width: 56, height: 56)
+                                .background(Color.teal)
+                                .clipShape(Circle())
+                                .shadow(color: Color.teal.opacity(0.25), radius: 10, x: 0, y: 6)
                         }
-                    }) {
-                        Image(systemName: "message.fill")
-                            .foregroundColor(.white)
-                            .padding()
-                            .background(Color.blue)
-                            .clipShape(Circle())
-                            .shadow(radius: 4)
+                        .accessibilityLabel("Open chat assistant")
+                        .padding(.trailing, 20)
+                        .padding(.bottom, 28)
                     }
-                    .padding(.trailing, 16)
-                    .padding(.bottom, 16)
                 }
+                .zIndex(3)
             }
-            .zIndex(3)
             
             // ChatBot Popup Overlay
             if showingChatBotPopup {

@@ -43,11 +43,14 @@ struct ResultsPanel: View {
         Spacer()
         PanelContent(geometry: geometry)
       }
-      .edgesIgnoringSafeArea(.bottom)
+      .edgesIgnoringSafeArea(isSearchActive ? [.top, .bottom] : [.bottom])
       .onChange(of: isSearchActive) { newValue in
         if newValue {
-          showingFilters = false
+          showingFilters = true
           selectedClinic = nil
+          draggedOffset = 0
+        } else {
+          showingFilters = false
         }
       }
     }
@@ -60,7 +63,9 @@ struct ResultsPanel: View {
   }
   
   private func PanelContent(geometry: GeometryProxy) -> some View {
-    let panelHeight = height + draggedOffset
+    let panelTopInset = isSearchActive ? SearchBarLayout.panelGapWhenActive : 0
+    let maxHeight = max(geometry.size.height - panelTopInset, 0)
+    let panelHeight = min(max(height + draggedOffset, 0), maxHeight)
     
     return VStack {
       if !isSearchActive {
@@ -71,8 +76,8 @@ struct ResultsPanel: View {
     }
     .frame(height: panelHeight)
     .background(Color.white)
-    .cornerRadius(20, corners: [.topLeft, .topRight])
-    .offset(y: showingPanel ? 0 : geometry.size.height - 40)
+    .cornerRadius(isSearchActive ? 0 : 20, corners: [.topLeft, .topRight])
+    .offset(y: showingPanel ? panelTopInset : geometry.size.height - 40)
     .gesture(createDragGesture(geometry: geometry))
     .onChange(of: selectedClinic) { clinic in
       withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
@@ -84,10 +89,14 @@ struct ResultsPanel: View {
     }
     .onChange(of: showingFilters) { isShowing in
       withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-        if isShowing {
+        guard isShowing else { return }
+        if isSearchActive {
+          let panelTopInset = SearchBarLayout.panelGapWhenActive
+          height = geometry.size.height - panelTopInset
+        } else {
           height = geometry.size.height * 0.79
-          previousHeight = height
         }
+        previousHeight = height
       }
     }
   }
@@ -117,11 +126,11 @@ struct ResultsPanel: View {
   
   private func FilterView() -> some View {
     VStack(spacing: 20) {
-      FilterHeader()
       FilterSections()
       Divider()
       FilteredClinicList()
     }
+    .padding(.top, isSearchActive ? 36 : 0)
   }
   
   private func FilterSections() -> some View {
@@ -132,29 +141,10 @@ struct ResultsPanel: View {
     }
   }
   
-  private func FilterHeader() -> some View {
-    HStack {
-      Text("Filters")
-        .font(.title2)
-        .bold()
-      Spacer()
-      Button(action: {
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-          showingFilters = false
-        }
-      }) {
-        Image(systemName: "xmark.circle.fill")
-          .font(.title2)
-          .foregroundColor(.gray)
-      }
-    }
-    .padding()
-  }
-  
   private func SortingSection() -> some View {
     VStack(alignment: .leading, spacing: 10) {
       Text("Sort By")
-        .font(.headline)
+        .font(.system(size: 16, weight: .semibold))
         .padding(.horizontal)
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 10) {
@@ -176,7 +166,7 @@ struct ResultsPanel: View {
   private func WaitTimeFilterSection() -> some View {
     VStack(alignment: .leading, spacing: 10) {
       Text("Wait Time")
-        .font(.headline)
+        .font(.system(size: 16, weight: .semibold))
         .padding(.horizontal)
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 10) {
@@ -198,7 +188,7 @@ struct ResultsPanel: View {
   private func DistanceFilterSection() -> some View {
     VStack(alignment: .leading, spacing: 10) {
       Text("Distance")
-        .font(.headline)
+        .font(.system(size: 16, weight: .semibold))
         .padding(.horizontal)
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 10) {
@@ -655,7 +645,7 @@ struct FilterChip: View {
   var body: some View {
     Button(action: action) {
       Text(title)
-        .font(.subheadline)
+        .font(.system(size: 15, weight: .medium))
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(isSelected ? Color.teal : Color.gray.opacity(0.1))
