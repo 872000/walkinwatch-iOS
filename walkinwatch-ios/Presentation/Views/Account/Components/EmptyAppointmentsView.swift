@@ -25,24 +25,11 @@ struct EmptyAppointmentsView: View {
         .foregroundColor(.secondary)
         .multilineTextAlignment(.center)
       
-      NavigationLink(destination: Text("Book Appointment")) {
-        Label("Book an Appointment", systemImage: "plus")
-          .font(.headline)
-          .foregroundColor(.white)
-          .frame(maxWidth: .infinity)
-          .frame(height: 50)
-          .background(
-            LinearGradient(
-              colors: [primaryColor, primaryColor.opacity(0.8)],
-              startPoint: .top,
-              endPoint: .bottom
-            )
-          )
-          .cornerRadius(12)
-          .shadow(color: primaryColor.opacity(0.3), radius: 8, y: 4)
-      }
-      .padding(.top, 10)
-      .padding(.horizontal, 40)
+      Text("Check back after you schedule or reschedule an appointment.")
+        .font(.footnote)
+        .foregroundColor(.secondary)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 24)
     }
     .padding()
     .frame(maxWidth: .infinity, maxHeight: .infinity)

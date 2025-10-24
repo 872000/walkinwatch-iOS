@@ -7,6 +7,7 @@
 
 import Foundation
 
+@MainActor
 class AuthViewModel: ObservableObject {
   static let shared = AuthViewModel()
   
@@ -17,9 +18,12 @@ class AuthViewModel: ObservableObject {
   @Published var currentUser: UserData?
   @Published var name = ""
   @Published var token: String?
+
+  private let userService = UserService.shared
   
   private init() {
-    self.currentUser = UserDefaultsManager.shared.getUser()
+    let storedUser = UserDefaultsManager.shared.getUser()
+    self.currentUser = storedUser?.resolvingProfileImageURL(resourceBaseURL: Config.REST.resourceBaseURL)
     self.token = UserDefaultsManager.shared.getToken()
   }
   
@@ -46,23 +50,24 @@ class AuthViewModel: ObservableObject {
     request.httpBody = try? JSONSerialization.data(withJSONObject: body)
     
     URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
-      DispatchQueue.main.async {
-        self?.isLoading = false
+      Task { @MainActor in
+        guard let self else { return }
+        self.isLoading = false
         
         if let error = error {
-          self?.errorMessage = error.localizedDescription
+          self.errorMessage = error.localizedDescription
           completion(false)
           return
         }
         
         guard let httpResponse = response as? HTTPURLResponse else {
-          self?.errorMessage = "Invalid response"
+          self.errorMessage = "Invalid response"
           completion(false)
           return
         }
         
         guard let data = data else {
-          self?.errorMessage = "No data received"
+          self.errorMessage = "No data received"
           completion(false)
           return
         }
@@ -71,25 +76,26 @@ class AuthViewModel: ObservableObject {
         case 200...299:
           do {
             let response = try JSONDecoder().decode(LoginResponse.self, from: data)
-            self?.currentUser = response.data.user
-            self?.token = response.data.token
-            UserDefaultsManager.shared.saveUser(response.data.user)
-            if let token = response.data.token {
+            let resolvedUser = response.data.user.resolvingProfileImageURL(resourceBaseURL: Config.REST.resourceBaseURL)
+            let accessToken = response.data.accessToken ?? response.data.token
+            self.setCurrentUser(resolvedUser)
+            self.token = accessToken
+            if let token = accessToken {
               UserDefaultsManager.shared.saveToken(token)
             }
             completion(true)
           } catch {
             print("Decode error:", error)
-            self?.errorMessage = "Failed to parse success response"
+            self.errorMessage = "Failed to parse success response"
             completion(false)
           }
           
         default:
           do {
             let errorResponse = try JSONDecoder().decode(ErrorResponse.self, from: data)
-            self?.errorMessage = errorResponse.message
+            self.errorMessage = errorResponse.message
           } catch {
-            self?.errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error occurred"
+            self.errorMessage = String(data: data, encoding: .utf8) ?? "Unknown error occurred"
           }
           completion(false)
         }
@@ -109,6 +115,21 @@ class AuthViewModel: ObservableObject {
       self.token = nil
       UserDefaultsManager.shared.clearAll()
       completion()
+    }
+  }
+
+  func setCurrentUser(_ user: UserData) {
+    currentUser = user
+    UserDefaultsManager.shared.saveUser(user)
+  }
+  
+  func refreshProfile() async {
+    guard let token = token else { return }
+    do {
+      let user = try await userService.fetchCurrentUser(token: token)
+      setCurrentUser(user)
+    } catch {
+      // Silently ignore refresh failures to avoid disrupting the session UI
     }
   }
 }
