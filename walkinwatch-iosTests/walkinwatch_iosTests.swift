@@ -75,4 +75,10 @@ struct walkinwatch_iosTests {
         #expect(details.clinicAddress == clinic.address)
     }
 
+    @Test func appointmentErrorMessagesAreUserFriendly() {
+        #expect(AppointmentError.authenticationRequired.localizedDescription == "Your session expired. Please sign in again.")
+        #expect(AppointmentError.bookingFailed("Custom failure").localizedDescription == "Custom failure")
+        #expect(AppointmentError.networkError(URLError(.notConnectedToInternet)).localizedDescription == "We couldn't reach the server. Check your connection and try again.")
+    }
+
 }

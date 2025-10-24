@@ -124,7 +124,7 @@ class ChatbotService {
             return signedRequest
         }
 
-        func stream(using tokenInfo: (token: String, isAnonymous: Bool)) async throws -> String {
+        func stream(using tokenInfo: (token: String, isAnonymous: Bool), allowRetry: Bool = true) async throws -> String {
             let signedRequest = makeRequest(with: tokenInfo.token)
 
             let streamBytes: URLSession.AsyncBytes
@@ -143,11 +143,15 @@ class ChatbotService {
             if httpResponse.statusCode == 401 {
                 if tokenInfo.isAnonymous {
                     await clearAnonymousToken()
+                    if allowRetry {
+                        let refreshed = try await ensureToken()
+                        return try await stream(using: refreshed, allowRetry: false)
+                    }
+                } else if allowRetry, await AuthViewModel.shared.refreshSession() {
                     let refreshed = try await ensureToken()
-                    return try await stream(using: refreshed)
-                } else {
-                    throw ChatbotError.authenticationRequired
+                    return try await stream(using: refreshed, allowRetry: false)
                 }
+                throw ChatbotError.authenticationRequired
             }
 
             if httpResponse.statusCode != 200 {

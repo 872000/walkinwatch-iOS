@@ -12,6 +12,7 @@ enum UserServiceError: LocalizedError {
   case invalidResponse
   case unauthorized
   case serverError(String)
+  case networkError(Error)
   case uploadFailed
   
   var errorDescription: String? {
@@ -24,6 +25,8 @@ enum UserServiceError: LocalizedError {
       return "You need to sign in again to continue."
     case .serverError(let message):
       return message
+    case .networkError(let error):
+      return error.localizedDescription
     case .uploadFailed:
       return "We couldn't upload your profile picture. Please try again."
     }
@@ -58,6 +61,44 @@ final class UserService {
     
     let (data, response) = try await session.data(for: request)
     return try handleUserResponse(data: data, response: response)
+  }
+
+  func refreshSession() async throws -> LoginData {
+    guard let url = URL(string: apiBaseURL + "/users/refresh") else {
+      throw UserServiceError.invalidURL
+    }
+
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+
+    let (data, response): (Data, URLResponse)
+
+    do {
+      (data, response) = try await session.data(for: request)
+    } catch {
+      throw UserServiceError.networkError(error)
+    }
+
+    guard let httpResponse = response as? HTTPURLResponse else {
+      throw UserServiceError.invalidResponse
+    }
+
+    let decoder = JSONDecoder()
+
+    switch httpResponse.statusCode {
+    case 200...299:
+      let apiResponse = try decoder.decode(LoginResponse.self, from: data)
+      return apiResponse.data
+
+    case 401:
+      throw UserServiceError.unauthorized
+
+    default:
+      if let errorResponse = try? decoder.decode(ErrorResponse.self, from: data) {
+        throw UserServiceError.serverError(errorResponse.message)
+      }
+      throw UserServiceError.serverError(String(data: data, encoding: .utf8) ?? "Unknown error")
+    }
   }
   
   func updateProfile(name: String, email: String, token: String) async throws -> UserData {

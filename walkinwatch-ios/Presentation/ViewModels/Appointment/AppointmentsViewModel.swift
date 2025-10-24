@@ -36,9 +36,12 @@ class AppointmentsViewModel: ObservableObject {
   func forceRefresh() async {
     isLoading = true
     do {
+      self.error = nil
       self.appointments = try await AppointmentService.shared.fetchAppointments(
         clinicId: Config.REST.allClinicsToken
       )
+    } catch AppointmentError.authenticationRequired {
+      self.error = AppointmentError.authenticationRequired.localizedDescription
     } catch {
       self.error = error.localizedDescription
     }
@@ -57,7 +60,7 @@ class AppointmentsViewModel: ObservableObject {
         await forceRefresh()
       }
     } catch AppointmentError.authenticationRequired {
-      self.error = "Please sign in to manage appointments."
+      self.error = AppointmentError.authenticationRequired.localizedDescription
     } catch AppointmentError.cancellationFailed(let message) {
       self.error = message
     } catch {

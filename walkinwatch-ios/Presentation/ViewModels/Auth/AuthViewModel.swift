@@ -20,11 +20,30 @@ class AuthViewModel: ObservableObject {
   @Published var token: String?
 
   private let userService = UserService.shared
+  private var refreshTask: Task<LoginData, Error>?
   
   private init() {
     let storedUser = UserDefaultsManager.shared.getUser()
     self.currentUser = storedUser?.resolvingProfileImageURL(resourceBaseURL: Config.REST.resourceBaseURL)
     self.token = UserDefaultsManager.shared.getToken()
+  }
+
+  private func applySession(from loginData: LoginData) {
+    let resolvedUser = loginData.user.resolvingProfileImageURL(resourceBaseURL: Config.REST.resourceBaseURL)
+    setCurrentUser(resolvedUser)
+    let accessToken = loginData.accessToken ?? loginData.token
+    token = accessToken
+    if let token = accessToken {
+      UserDefaultsManager.shared.saveToken(token)
+    }
+    errorMessage = nil
+  }
+
+  private func handleExpiredSession() {
+    token = nil
+    currentUser = nil
+    errorMessage = "Your session expired. Please sign in again."
+    UserDefaultsManager.shared.clearAll()
   }
   
   func signIn(isSignUp: Bool, completion: @escaping (Bool) -> Void) {
@@ -76,13 +95,7 @@ class AuthViewModel: ObservableObject {
         case 200...299:
           do {
             let response = try JSONDecoder().decode(LoginResponse.self, from: data)
-            let resolvedUser = response.data.user.resolvingProfileImageURL(resourceBaseURL: Config.REST.resourceBaseURL)
-            let accessToken = response.data.accessToken ?? response.data.token
-            self.setCurrentUser(resolvedUser)
-            self.token = accessToken
-            if let token = accessToken {
-              UserDefaultsManager.shared.saveToken(token)
-            }
+            self.applySession(from: response.data)
             completion(true)
           } catch {
             print("Decode error:", error)
@@ -121,6 +134,34 @@ class AuthViewModel: ObservableObject {
   func setCurrentUser(_ user: UserData) {
     currentUser = user
     UserDefaultsManager.shared.saveUser(user)
+  }
+  
+  func refreshSession() async -> Bool {
+    if let refreshTask {
+      do {
+        let loginData = try await refreshTask.value
+        applySession(from: loginData)
+        return true
+      } catch {
+        return false
+      }
+    }
+
+    let service = userService
+    let task = Task<LoginData, Error> {
+      try await service.refreshSession()
+    }
+    refreshTask = task
+    defer { refreshTask = nil }
+
+    do {
+      let loginData = try await task.value
+      self.applySession(from: loginData)
+      return true
+    } catch {
+      self.handleExpiredSession()
+      return false
+    }
   }
   
   func refreshProfile() async {
