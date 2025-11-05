@@ -10,23 +10,25 @@ import SwiftUI
 struct AppointmentBookingContent: View {
   let clinic: Clinic
   @Binding var selectedTimeSlot: TimeSlot?
-  @Binding var selectedDateIndex: Int
+  @Binding var selectedQuickDateIndex: Int?
   @Binding var internalSelectedDate: Date
-  @Binding var showConfirmation: Bool
+  let onConfirm: (TimeSlot) -> Void
   @ObservedObject var viewModel: AppointmentBookingViewModel
   let timeSlots: [TimeSlot]
-  let nextSevenDays: [Date]
+  let quickSelectDates: [Date]
+  let calendarRange: ClosedRange<Date>
   let onHaptic: () -> Void
   
   var body: some View {
     VStack(spacing: 0) {
       DateSelectionView(
-        selectedDateIndex: $selectedDateIndex,
+        selectedQuickDateIndex: $selectedQuickDateIndex,
         internalSelectedDate: $internalSelectedDate,
-        nextSevenDays: nextSevenDays,
-        timeSlots: timeSlots,
+        quickSelectDates: quickSelectDates,
+        calendarRange: calendarRange,
         onHaptic: onHaptic,
-        clinic: clinic
+        clinic: clinic,
+        clinicTimezoneIdentifier: clinic.timezone
       )
       
       TimeSlotSelectionView(
@@ -40,8 +42,9 @@ struct AppointmentBookingContent: View {
         isEnabled: selectedTimeSlot != nil,
         isLoading: viewModel.isLoading,
         action: {
+          guard let slot = selectedTimeSlot else { return }
           onHaptic()
-          showConfirmation = true
+          onConfirm(slot)
         }
       )
       .padding()

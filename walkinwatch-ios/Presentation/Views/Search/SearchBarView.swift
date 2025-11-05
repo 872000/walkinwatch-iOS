@@ -7,16 +7,27 @@
 
 import SwiftUI
 
+enum SearchBarLayout {
+  static let barHeight: CGFloat = 46
+  static let topPadding: CGFloat = 8
+  static let horizontalPadding: CGFloat = 16
+  static let panelGapWhenActive: CGFloat = 2
+}
+
 struct SearchBarView: View {
   @Binding var searchText: String
   @Binding var isSearchActive: Bool
   @Binding var showingPanel: Bool
   @Binding var panelHeight: CGFloat
+  @Binding var showingFilters: Bool
   @Binding var isAuthenticated: Bool
   @Binding var showingAccount: Bool
   @EnvironmentObject var authViewModel: AuthViewModel
-  
+
   private let primaryColor = Color.teal
+  private let collapsedPanelHeight: CGFloat = 300
+  private let animation: Animation = .spring(response: 0.4, dampingFraction: 0.8)
+  private let internalHorizontalPadding: CGFloat = 12
   
   var body: some View {
     HStack(spacing: 0) {
@@ -26,10 +37,13 @@ struct SearchBarView: View {
           .padding(.leading, 12)
           .onTapGesture {
             if isSearchActive {
-              isSearchActive = false
-              searchText = ""
-              showingPanel = true
-              panelHeight = 300
+              withAnimation(animation) {
+                isSearchActive = false
+                searchText = ""
+                showingPanel = true
+                panelHeight = collapsedPanelHeight
+                showingFilters = false
+              }
               UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
                                               to: nil, from: nil, for: nil)
             }
@@ -38,9 +52,10 @@ struct SearchBarView: View {
         TextField("Search clinics...", text: $searchText, onEditingChanged: { editing in
           isSearchActive = editing
           if editing {
-            withAnimation(.spring()) {
+            withAnimation(animation) {
               showingPanel = true
-              panelHeight = UIScreen.main.bounds.height * 0.69
+              panelHeight = UIScreen.main.bounds.height
+              showingFilters = true
             }
           }
         })
@@ -77,13 +92,12 @@ struct SearchBarView: View {
           .padding(.trailing, 12)
       }
     }
-    .frame(height: 46)
+    .frame(height: SearchBarLayout.barHeight)
+    .padding(.horizontal, internalHorizontalPadding)
     .background(
       Color(.systemBackground)
         .clipShape(Capsule())
         .shadow(color: primaryColor.opacity(0.15), radius: 10, x: 0, y: 5)
     )
-    .padding(.horizontal)
-    .padding(.top, 8)
   }
 }

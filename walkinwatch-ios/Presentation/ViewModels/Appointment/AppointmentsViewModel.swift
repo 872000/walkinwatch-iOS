@@ -12,7 +12,7 @@ class AppointmentsViewModel: ObservableObject {
   @Published var appointments: [Appointment]?
   @Published var isLoading = false
   @Published var error: String?
-  @Published var isCancelling = false
+  @Published var cancellingAppointmentId: String?
   
   init() {
     NotificationCenter.default.addObserver(
@@ -36,7 +36,12 @@ class AppointmentsViewModel: ObservableObject {
   func forceRefresh() async {
     isLoading = true
     do {
-      self.appointments = try await AppointmentService.shared.fetchAppointments()
+      self.error = nil
+      self.appointments = try await AppointmentService.shared.fetchAppointments(
+        clinicId: Config.REST.allClinicsToken
+      )
+    } catch AppointmentError.authenticationRequired {
+      self.error = AppointmentError.authenticationRequired.localizedDescription
     } catch {
       self.error = error.localizedDescription
     }
@@ -44,17 +49,22 @@ class AppointmentsViewModel: ObservableObject {
   }
   
   func cancelAppointment(_ appointment: Appointment) async {
-    guard appointment.status == .scheduled else { return }
+    guard appointment.status == .scheduled, cancellingAppointmentId == nil else { return }
     
-    isCancelling = true
+    cancellingAppointmentId = appointment.id
+    defer { cancellingAppointmentId = nil }
+    
     do {
       let success = try await AppointmentService.shared.cancelAppointment(appointmentId: appointment.id)
       if success {
         await forceRefresh()
       }
+    } catch AppointmentError.authenticationRequired {
+      self.error = AppointmentError.authenticationRequired.localizedDescription
+    } catch AppointmentError.cancellationFailed(let message) {
+      self.error = message
     } catch {
       self.error = error.localizedDescription
     }
-    isCancelling = false
   }
-} 
+}

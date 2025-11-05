@@ -166,7 +166,3 @@ class QRScannerViewModel: ObservableObject {
     }
   }
 }
-
-extension Notification.Name {
-  static let appointmentStatusUpdated = Notification.Name("appointmentStatusUpdated")
-} 

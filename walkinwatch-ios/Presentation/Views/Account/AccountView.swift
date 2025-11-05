@@ -12,6 +12,10 @@ struct AccountView: View {
   @Environment(\.presentationMode) var presentationMode
   @Binding var isAuthenticated: Bool
   @StateObject private var appointmentsViewModel = AppointmentsViewModel()
+  @StateObject private var profileImageLoader = ProfileImageLoader(
+    userEmail: AuthViewModel.shared.currentUser?.email,
+    imageURL: AccountView.initialProfileImageURL()
+  )
   private let primaryColor = Color.teal
   
   var body: some View {
@@ -28,23 +32,31 @@ struct AccountView: View {
       }
       .foregroundColor(primaryColor))
       .task {
-        await appointmentsViewModel.forceRefresh()
+        async let appointmentsTask: Void = appointmentsViewModel.forceRefresh()
+        async let profileTask: Void = authViewModel.refreshProfile()
+        _ = await (appointmentsTask, profileTask)
       }
     }
     .tint(primaryColor)
+    .onAppear {
+      profileImageLoader.update(
+        userEmail: authViewModel.currentUser?.email,
+        imageURL: resolvedProfileImageURL()
+      )
+    }
+    .onChange(of: authViewModel.currentUser, initial: false) { _, newValue in
+      profileImageLoader.update(
+        userEmail: newValue?.email,
+        imageURL: resolvedProfileImageURL(for: newValue)
+      )
+    }
   }
   
   private var profileSection: some View {
     Section(header: Text("Profile")) {
       HStack {
-        AsyncImage(url: URL(string: authViewModel.currentUser?.profileImageURL ?? "")) { image in
-          image.resizable()
-        } placeholder: {
-          Image(systemName: "person.circle.fill")
-            .resizable()
-            .foregroundColor(primaryColor)
-        }
-        .frame(width: 60, height: 60)
+        profileImageView
+          .frame(width: 60, height: 60)
         
         VStack(alignment: .leading) {
           Text(authViewModel.currentUser?.name ?? "")
@@ -77,7 +89,7 @@ struct AccountView: View {
   
   private var settingsSection: some View {
     Section {
-      NavigationLink(destination: Text("Edit Profile")) {
+      NavigationLink(destination: EditProfileView()) {
         Label("Edit Profile", systemImage: "person")
           .foregroundColor(primaryColor)
       }
@@ -115,5 +127,64 @@ struct AccountView: View {
       }
       .disabled(authViewModel.isLoading)
     }
+  }
+  
+  private var profileImageView: some View {
+    Group {
+      if let image = profileImageLoader.image {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
+          .clipShape(Circle())
+      } else if profileImageLoader.isLoading && resolvedProfileImageURL() != nil {
+        ProgressView()
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      } else {
+        placeholderAvatar
+      }
+    }
+  }
+  
+  private var placeholderAvatar: some View {
+    Image(systemName: "person.circle.fill")
+      .resizable()
+      .scaledToFit()
+      .foregroundColor(primaryColor.opacity(0.6))
+      .clipShape(Circle())
+  }
+  
+  private func resolvedProfileImageURL() -> URL? {
+    resolvedProfileImageURL(for: authViewModel.currentUser)
+  }
+
+  private func resolvedProfileImageURL(for user: UserData?) -> URL? {
+    guard
+      let urlString = user?.profileImageURL?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !urlString.isEmpty
+    else {
+      return nil
+    }
+
+    if let url = URL(string: urlString) {
+      return url
+    }
+
+    let encoded = urlString.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+    return encoded.flatMap(URL.init(string:))
+  }
+
+  private static func initialProfileImageURL() -> URL? {
+    guard let urlString = AuthViewModel.shared.currentUser?.profileImageURL?
+      .trimmingCharacters(in: .whitespacesAndNewlines),
+          !urlString.isEmpty else {
+      return nil
+    }
+
+    if let url = URL(string: urlString) {
+      return url
+    }
+
+    let encoded = urlString.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+    return encoded.flatMap(URL.init(string:))
   }
 }

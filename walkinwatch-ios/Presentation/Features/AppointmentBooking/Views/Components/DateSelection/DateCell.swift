@@ -11,7 +11,12 @@ struct DateCell: View {
   let date: Date
   let isSelected: Bool
   let hasAvailableSlots: Bool
+  let clinicTimezoneIdentifier: String
   private let primaryColor = Color.teal
+
+  private var clinicTimeZone: TimeZone {
+    TimeZone(identifier: clinicTimezoneIdentifier) ?? .current
+  }
   
   var body: some View {
     VStack(spacing: 8) {
@@ -40,10 +45,18 @@ struct DateCell: View {
   }
   
   private var dayOfWeek: String {
-    date.formatted(.dateTime.weekday(.abbreviated))
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.timeZone = clinicTimeZone
+    formatter.dateFormat = "EEE"
+    return formatter.string(from: date)
   }
   
   private var dayNumber: String {
-    date.formatted(.dateTime.day())
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.timeZone = clinicTimeZone
+    formatter.dateFormat = "d"
+    return formatter.string(from: date)
   }
 }

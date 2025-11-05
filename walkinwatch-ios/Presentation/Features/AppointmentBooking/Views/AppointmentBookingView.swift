@@ -13,22 +13,40 @@ struct AppointmentBookingView: View {
   @Environment(\.dismiss) private var dismiss
   @State private var selectedTimeSlot: TimeSlot?
   @StateObject private var viewModel = AppointmentBookingViewModel()
-  @State private var selectedDateIndex = 0
-  @State private var showConfirmation = false
+  @State private var selectedQuickDateIndex: Int? = 0
+  @State private var confirmationTimeSlot: TimeSlot?
   @EnvironmentObject private var authViewModel: AuthViewModel
   @State private var showingAuth = false
   @State private var pendingAppointmentAction: (() -> Void)?
-  
+
   @State private var internalSelectedDate: Date = {
     let calendar = Calendar.current
     let now = Date()
     return calendar.date(from: calendar.dateComponents([.year, .month, .day], from: now)) ?? now
   }()
+
+  private var clinicTimeZone: TimeZone {
+    TimeZone(identifier: clinic.timezone) ?? .current
+  }
+  
+  private var clinicCalendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = clinicTimeZone
+    return calendar
+  }
+  
+  private var startOfClinicToday: Date {
+    clinicCalendar.startOfDay(for: Date())
+  }
+  
+  private var bookingHorizonDays: Int {
+    max(clinic.bookingHorizonDays ?? Config.Appointments.defaultBookingHorizonDays, 0)
+  }
+
   var selectedDate: Date {
     get { internalSelectedDate }
     set {
-      let calendar = Calendar.current
-      if let dateWithoutTime = calendar.date(from: calendar.dateComponents([.year, .month, .day], from: newValue)) {
+      if let dateWithoutTime = clinicCalendar.date(from: clinicCalendar.dateComponents([.year, .month, .day], from: newValue)) {
         internalSelectedDate = dateWithoutTime
       }
     }
@@ -38,32 +56,57 @@ struct AppointmentBookingView: View {
     Binding(
       get: { self.internalSelectedDate },
       set: { newValue in
-        let calendar = Calendar.current
-        if let dateWithoutTime = calendar.date(from: calendar.dateComponents([.year, .month, .day], from: newValue)) {
+        if let dateWithoutTime = clinicCalendar.date(from: clinicCalendar.dateComponents([.year, .month, .day], from: newValue)) {
           self.internalSelectedDate = dateWithoutTime
         }
       }
     )
   }
-  
+
   private var timeSlots: [TimeSlot] {
-    let calendar = Calendar.current
+    let calendar = clinicCalendar
     let selectedDateComponents = calendar.dateComponents([.year, .month, .day], from: selectedDate)
-    
-    return clinic.availableTimeSlots?.compactMap { availableSlot -> TimeSlot? in
-      let slotDateComponents = calendar.dateComponents([.year, .month, .day], from: availableSlot.date)
-      
-      guard selectedDateComponents == slotDateComponents else { return nil }
-      
+
+    let formatter = DateFormatter()
+    formatter.calendar = calendar
+    formatter.timeZone = clinicTimeZone
+    formatter.dateStyle = .none
+    formatter.timeStyle = .short
+
+    let slots = clinic.availableTimeSlots?.compactMap { availableSlot -> TimeSlot? in
+      guard availableSlot.isAvailable else { return nil }
+
+      let slotComponents = calendar.dateComponents([.year, .month, .day], from: availableSlot.date)
+      guard selectedDateComponents == slotComponents else { return nil }
+
       return TimeSlot(
-        time: availableSlot.time,
-        isAvailable: availableSlot.isAvailable
+        startDate: availableSlot.date,
+        displayTime: formatter.string(from: availableSlot.date),
+        isAvailable: true
       )
     } ?? []
+
+    return slots.sorted { $0.startDate < $1.startDate }
+  }
+
+  private var quickSelectDates: [Date] {
+    let calendar = clinicCalendar
+    let start = startOfClinicToday
+    let maxQuickDays = min(Config.Appointments.quickSelectDays, bookingHorizonDays + 1)
+    guard maxQuickDays > 0 else { return [] }
+    
+    return (0..<maxQuickDays).compactMap { offset in
+      calendar.date(byAdding: .day, value: offset, to: start)
+    }
   }
   
-  private var nextSevenDays: [Date] {
-    (0...6).map { Calendar.current.date(byAdding: .day, value: $0, to: Date()) ?? Date() }
+  private var calendarDateRange: ClosedRange<Date> {
+    let calendar = clinicCalendar
+    let lowerBound = startOfClinicToday
+    guard let upperBound = calendar.date(byAdding: .day, value: bookingHorizonDays, to: lowerBound) else {
+      return lowerBound...lowerBound
+    }
+    return lowerBound...upperBound
   }
   
   private let primaryColor = Color.teal
@@ -74,12 +117,15 @@ struct AppointmentBookingView: View {
         AppointmentBookingContent(
           clinic: clinic,
           selectedTimeSlot: $selectedTimeSlot,
-          selectedDateIndex: $selectedDateIndex,
+          selectedQuickDateIndex: $selectedQuickDateIndex,
           internalSelectedDate: $internalSelectedDate,
-          showConfirmation: $showConfirmation,
+          onConfirm: { slot in
+            confirmationTimeSlot = slot
+          },
           viewModel: viewModel,
           timeSlots: timeSlots,
-          nextSevenDays: nextSevenDays,
+          quickSelectDates: quickSelectDates,
+          calendarRange: calendarDateRange,
           onHaptic: playHaptic
         )
         
@@ -95,21 +141,31 @@ struct AppointmentBookingView: View {
       }
       .navigationTitle("Book Appointment")
       .navigationBarTitleDisplayMode(.inline)
-      .sheet(isPresented: $showConfirmation) {
-        if let timeSlot = selectedTimeSlot {
-          BookingConfirmationSheet(
-            clinic: clinic,
-            date: selectedDate,
-            timeSlot: timeSlot,
-            viewModel: viewModel,
-            isPresented: $showConfirmation,
-            onBookingAttempt: handleAppointmentBooking
-          )
+      .sheet(item: $confirmationTimeSlot) { timeSlot in
+        BookingConfirmationSheet(
+          clinic: clinic,
+          date: selectedDate,
+          timeSlot: timeSlot,
+          viewModel: viewModel,
+          isPresented: Binding(
+            get: { confirmationTimeSlot != nil },
+            set: { newValue in
+              if !newValue {
+                confirmationTimeSlot = nil
+              }
+            }
+          ),
+          onBookingAttempt: handleAppointmentBooking
+        )
+      }
+      .sheet(item: $viewModel.bookingSuccess) { success in
+        BookingSuccessView(details: success) {
+          viewModel.acknowledgeSuccess()
         }
       }
       .onChange(of: viewModel.shouldDismissSheet) { shouldDismiss in
         if shouldDismiss {
-          showConfirmation = false
+          confirmationTimeSlot = nil
           viewModel.shouldDismissSheet = false
         }
       }
@@ -129,6 +185,15 @@ struct AppointmentBookingView: View {
         }
         .environmentObject(authViewModel)
       }
+      .onChange(of: timeSlots) { slots in
+        if let selected = selectedTimeSlot,
+           !slots.contains(where: { $0.id == selected.id }) {
+          selectedTimeSlot = nil
+        }
+      }
+      .onChange(of: internalSelectedDate) { newValue in
+        selectedQuickDateIndex = quickSelectIndex(for: newValue)
+      }
       .toolbar {
         ToolbarItem(placement: .navigationBarLeading) {
           Button("Cancel") {
@@ -137,12 +202,26 @@ struct AppointmentBookingView: View {
           .foregroundColor(primaryColor)
         }
       }
+      .onAppear {
+        if !calendarDateRange.contains(internalSelectedDate) {
+          internalSelectedDate = calendarDateRange.lowerBound
+        }
+        selectedQuickDateIndex = quickSelectIndex(for: internalSelectedDate)
+      }
     }
   }
   
   private func playHaptic() {
     let generator = UIImpactFeedbackGenerator(style: .light)
     generator.impactOccurred()
+  }
+
+  private func quickSelectIndex(for date: Date) -> Int? {
+    let calendar = clinicCalendar
+    let targetComponents = calendar.dateComponents([.year, .month, .day], from: date)
+    return quickSelectDates.firstIndex { candidate in
+      calendar.dateComponents([.year, .month, .day], from: candidate) == targetComponents
+    }
   }
   
   private func handleAppointmentBooking(action: @escaping () -> Void) {
